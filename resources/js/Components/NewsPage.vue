@@ -72,7 +72,7 @@ const clear = () => {
         <Link
           href="/"
           class="shrink-0 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-4"
-          aria-label="Moosecodes News home"
+          aria-label="Cipher News home"
           @click="clear"
         >
           <ApplicationLogo />

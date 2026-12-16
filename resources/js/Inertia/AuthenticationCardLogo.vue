@@ -4,7 +4,7 @@ import ApplicationLogo from '@/Inertia/ApplicationLogo.vue';
 </script>
 
 <template>
-    <Link href="/" aria-label="Moosecodes News home">
+    <Link href="/" aria-label="Cipher News home">
         <ApplicationLogo />
     </Link>
 </template>

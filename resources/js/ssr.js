@@ -7,7 +7,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy/dist/vue.m';
 const pinia = createPinia()
 
-const appName = 'Moosecodes.com';
+const appName = 'Moosecodes.net';
 
 createServer((page) =>
   createInertiaApp({
