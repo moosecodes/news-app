@@ -12,7 +12,11 @@ class TrustProxies extends Middleware
      *
      * @var array<int, string>|string|null
      */
-    protected $proxies;
+    // In production the app only listens on 127.0.0.1 behind the edge Caddy
+    // proxy (see docker-compose.prod.yml), so every request comes through it.
+    // Trusting it gives the app the visitor's real IP (needed for per-visitor
+    // rate limits) and https scheme (needed for https asset URLs).
+    protected $proxies = '*';
 
     /**
      * The headers that should be used to detect proxies.
