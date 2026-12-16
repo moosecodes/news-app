@@ -1,26 +1,22 @@
 <script setup>
-import {onMounted, ref} from 'vue'
-import {track} from '@/Components/utils'
+import { track } from '@/Components/utils'
 
-defineEmits(['viewed'])
 const props = defineProps({
   articleId: Number,
   link: String,
   storeKey: String,
 })
 
-async function handleView(viewDetails) {
-  const viewedResponse = await track(viewDetails)
-  // const currentArticle = props.storeKey.filter(a => a.id === viewedResponse.id)
-  // currentSource.value[currentArticle.value.id].views = viewedResponse.views
-}
-
+const handleView = () => track({ article_id: props.articleId, source: props.storeKey })
 </script>
+
 <template>
   <a
     :href="link"
     target="_blank"
-    @click="handleView({ article_id: articleId, source: storeKey })"
+    rel="noopener noreferrer"
+    class="group block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-4"
+    @click="handleView"
   >
     <slot />
   </a>

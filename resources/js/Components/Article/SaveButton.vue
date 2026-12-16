@@ -1,18 +1,32 @@
 <script setup>
-import PrimaryButton from '@/Inertia/PrimaryButton.vue'
-
 defineProps({
-  article_id: Number,
-    storeKey: String,
+  count: Number,
 })
 defineEmits(['saved'])
 </script>
 
 <template>
-  <PrimaryButton
-    class="mr-2"
-    @click.stop="$emit('saved', { article_id, storeKey })"
+  <button
+    type="button"
+    class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+    aria-label="Save this article"
+    @click.stop="$emit('saved')"
   >
-    Save
-  </PrimaryButton>
+    <svg
+      class="h-4 w-4"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.75"
+      aria-hidden="true"
+    >
+      <path
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"
+      />
+    </svg>
+    <span v-if="count > 0">{{ count }}</span>
+    <span v-else>Save</span>
+  </button>
 </template>

@@ -1,58 +1,69 @@
 <script setup>
-import LikeButton from './LikeButton.vue'
+import { ref } from 'vue'
+import LikeButton from '@/Components/Article/LikeButton.vue'
 import SaveButton from '@/Components/Article/SaveButton.vue'
-import {onMounted, ref} from 'vue'
-import {likeArticle, saveArticle } from '@/Components/utils'
+import { likeArticle, saveArticle, plural } from '@/Components/utils'
 
 const props = defineProps({
   article: Object,
   storeKey: String,
 })
-defineEmits(['liked', 'saved'])
 
-const currentArticle = ref([])
+const favs = ref(props.article.favs ?? 0)
+const saves = ref(props.article.saves ?? 0)
+const liked = ref(false)
 
-onMounted(() => {
-  currentArticle.value = props.article
-})
-
-async function handleLike(likeDetails) {
-  const likedResponse = await likeArticle(likeDetails)
-  currentArticle.value.favs = likedResponse.favs
+async function handleLike() {
+  liked.value = true
+  try {
+    const response = await likeArticle({ article_id: props.article.id, source: props.storeKey })
+    if (typeof response?.favs === 'number') favs.value = response.favs
+  } catch {
+    liked.value = false
+  }
 }
 
-async function handleSave(saveDetails) {
-  const savedResponse = await saveArticle(saveDetails)
-  currentArticle.value.saves = savedResponse.saves
+async function handleSave() {
+  const response = await saveArticle({ article_id: props.article.id, source: props.storeKey })
+  if (typeof response?.saves === 'number') saves.value = response.saves
 }
 </script>
 
 <template>
-  <div
-    v-if="!currentArticle.notfound"
-    class="my-8"
-  >
+  <div class="mt-4 flex items-center gap-1 -ml-2.5">
     <LikeButton
-      :article_id="currentArticle.id"
-      :store-key="storeKey"
-      @liked="details => handleLike(details)"
+      :count="favs"
+      :active="liked"
+      @liked="handleLike"
     />
     <SaveButton
-      :article_id="currentArticle.id"
-      :store-key="storeKey"
-      @saved="details => handleSave(details)"
+      :count="saves"
+      @saved="handleSave"
     />
-    <small
-      v-if="currentArticle.favs > 0"
-      class="mt-2 ml-4 text-gray-600"
-    >{{ currentArticle.favs > 1 ? `${currentArticle.favs} likes` : `${currentArticle.favs} like` }}</small>
-    <small
-      v-if="currentArticle.views > 0"
-      class="mt-2 ml-4 text-gray-600"
-    >{{ currentArticle.views > 1 ? `${currentArticle.views} views` : `${currentArticle.views} view` }}</small>
-    <small
-      v-if="currentArticle.saves > 0"
-      class="mt-2 ml-4 text-gray-600"
-    >{{ currentArticle.saves > 1 ? `${currentArticle.saves} saves` : `${currentArticle.saves} save` }}</small>
+    <span
+      v-if="article.views > 0"
+      class="ml-auto inline-flex items-center gap-1.5 text-xs text-zinc-400"
+    >
+      <svg
+        class="h-4 w-4"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        aria-hidden="true"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"
+        />
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
+        />
+      </svg>
+      {{ plural(article.views, 'view') }}
+    </span>
   </div>
 </template>

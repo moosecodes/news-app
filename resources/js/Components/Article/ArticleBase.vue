@@ -3,34 +3,36 @@ import ArticleLink from '@/Components/Article/ArticleLink.vue'
 import ArticleImage from '@/Components/Article/ArticleImage.vue'
 import LikesAndViews from '@/Components/Article/LikesAndViews.vue'
 import ArticleMetaData from '@/Components/Article/ArticleMetaData.vue'
-import {onMounted, ref} from 'vue'
 
-const props = defineProps({
+defineProps({
   article: Object,
-  storeKey: String
+  storeKey: String,
+  featured: Boolean,
 })
-
 </script>
 
 <template>
-  <article>
-    <div>
-      <ArticleLink
-        :article-id="article.id"
-        :link="article.link"
-        :store-key="storeKey"
-      >
-        <ArticleImage
-            :src="article.image_url || 'https://picsum.photos/700/500'"
-            :alt="article.title"
-        />
-        <ArticleMetaData :article="article"/>
-      </ArticleLink>
-
-      <LikesAndViews
-        :article="article"
-        :store-key="storeKey"
+  <article class="flex flex-col">
+    <ArticleLink
+      :article-id="article.id"
+      :link="article.link"
+      :store-key="storeKey"
+    >
+      <ArticleImage
+        :src="article.image_url"
+        :alt="article.title"
+        :aspect="featured ? 'aspect-[16/9]' : 'aspect-[16/10]'"
       />
-    </div>
+      <ArticleMetaData
+        :article="article"
+        :featured="featured"
+        :class="featured ? 'mt-6' : 'mt-4'"
+      />
+    </ArticleLink>
+
+    <LikesAndViews
+      :article="article"
+      :store-key="storeKey"
+    />
   </article>
 </template>

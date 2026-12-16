@@ -1,76 +1,67 @@
 <script setup>
-import { track } from "../utils";
-import { computed } from "vue";
-import { useNewsStore } from "../../stores/news";
-const newsStore = useNewsStore();
+import SectionHeading from '@/Components/SectionHeading.vue'
+import ArticleImage from '@/Components/Article/ArticleImage.vue'
+import { cleanTitle, plural } from '@/Components/utils'
 
-const likeArticle = ({ article_id, api_source, props }) => {
-  let response = axios.put("/api/like", { article_id, api_source });
-  const article = props.articles[api_source].filter(
-    (a) => a.id === response.data.id
-  );
-  article[0].favs = response.data.favs;
-};
-
-const props = defineProps({
-  searchResults: Object,
-});
-const news = computed(() => newsStore.searchResults);
+defineProps({
+  query: String,
+  results: Array,
+  loading: Boolean,
+})
+defineEmits(['clear'])
 </script>
 
 <template>
-  <div class="max-sm:hidden">
-    <div
-      v-if="newsStore.searchResults.length"
-      class="my-4 self-center text-gray-600"
-    >
-      <span class="my-4 self-center text-2xl">Search Results</span>
-      ({{ newsStore.searchResults.length }} articles)
-    </div>
-    <div v-else>No search results</div>
+  <section>
+    <SectionHeading>Search</SectionHeading>
 
-    <section>
-      <div
-        class="grid gap-4 text-xl text-gray-700 sm:grid-cols-1 md:grid-cols-5"
+    <div class="mt-6 flex flex-wrap items-baseline justify-between gap-2">
+      <h1 class="font-serif text-3xl font-semibold tracking-tight text-zinc-900">
+        Results for &ldquo;{{ query }}&rdquo;
+      </h1>
+      <button
+        type="button"
+        class="text-sm font-medium text-zinc-500 transition hover:text-zinc-900"
+        @click="$emit('clear')"
       >
-        <article v-for="(article, i) in newsStore.searchResults" :key="i">
-          <a
-            v-if="article"
-            :href="article.link || article.url"
-            target="_blank"
-            @click="
-              track({
-                article_id: article.id,
-                api_source: i,
-                props,
-              })
-            "
-          >
-            <img
-              v-if="article.urlToImage || article.media"
-              :src="article.urlToImage || article.media"
-              :alt="article.title"
-              class="m-auto mb-4 aspect-video rounded"
-            />
-            <p class="mb-2 text-sm font-bold text-gray-600 hover:text-red-700">
-              {{ article.title }}
-            </p>
-            <!--                <p class="text-sm text-gray-500 mt-2 hover:text-red-700 line-clamp-3">{{article.description || article.excerpt}}</p>-->
-          </a>
-          <div v-if="!article.notfound" class="my-4">
-            <small v-if="article.favs > 0" class="mt-2 ml-4 text-gray-600">
-              {{
-                article.favs === 1
-                  ? `${article.favs} like`
-                  : `${article.favs} likes`
-              }}
-            </small>
-            <small v-if="article.views > 0" class="mt-2 ml-4 text-gray-600">
-              {{ article.views === 1 ? "view" : "views" }}
-            </small>
-          </div>
-        </article>
+        Back to headlines
+      </button>
+    </div>
+
+    <p
+      v-if="loading"
+      class="mt-8 text-sm text-zinc-500"
+    >
+      Searching&hellip;
+    </p>
+    <template v-else-if="results.length">
+      <p class="mt-2 text-sm text-zinc-500">
+        {{ plural(results.length, 'article') }}
+      </p>
+      <div class="mt-8 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+        <a
+          v-for="(article, i) in results"
+          :key="i"
+          :href="article.link || article.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="group block"
+        >
+          <ArticleImage
+            :src="article.urlToImage || article.media || article.image_url"
+            :alt="article.title"
+          />
+          <p class="mt-4 font-serif text-lg font-semibold leading-snug text-zinc-900 decoration-brand-300 decoration-2 underline-offset-4 group-hover:underline line-clamp-3">
+            {{ cleanTitle(article.title) }}
+          </p>
+        </a>
       </div>
-    </section>
-  </div>
+    </template>
+    <p
+      v-else
+      class="mt-8 rounded-xl border border-dashed border-zinc-300 px-6 py-12 text-center text-sm text-zinc-500"
+    >
+      No articles matched your search.
+    </p>
+  </section>
 </template>
