@@ -1,0 +1,16 @@
+# Production overrides, layered on top of docker-compose.yml.
+# Enable on the server with this line in .env:
+#   SAIL_FILES=docker-compose.yml:docker-compose.prod.yml
+#
+# The base file publishes the app on ports 80/443 (taken by the edge Caddy
+# proxy) and MySQL/Redis to the internet. Here the app is only reachable from
+# the server itself on 127.0.0.1:8130, where Caddy forwards to it, and the
+# database and Redis are not published at all.
+services:
+    moosenews.test:
+        ports: !override
+            - '127.0.0.1:${APP_PORT:-8130}:80'
+    mysql:
+        ports: !reset []
+    redis:
+        ports: !reset []
