@@ -3,19 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Models\NewsArticle;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Http;
 
 class NewsController extends Controller
 {
     private mixed $newsDataResponse = [];
+
     private mixed $newsApiResponse = [];
-    public function fetch() {
+
+    public function fetch()
+    {
         $this->queryNewsSources();
 
         $latestHeadline = NewsArticle::latest('created_at')->first();
-        if(isset($latestHeadline)) {
+        if (isset($latestHeadline)) {
             $latestTimestamp = $latestHeadline->created_at;
             if (Carbon::parse($latestTimestamp)->lte(Carbon::now()->subHour())) {
                 $this->queryNewsSources();
@@ -32,6 +34,7 @@ class NewsController extends Controller
         $this->newsapi_top_headlines();
         $this->newsdata_api_latest();
     }
+
     private function newsdata_api_latest()
     {
         $this->newsDataResponse = Http::get(env('NEWSDATA_API_URL'), [
@@ -47,7 +50,7 @@ class NewsController extends Controller
             if (
                 isset($articles[$x]['title']) &&
                 isset($articles[$x]['link']) &&
-                !NewsArticle::where('title', $articles[$x]['title'])->exists()
+                ! NewsArticle::where('title', $articles[$x]['title'])->exists()
             ) {
                 $article = new NewsArticle;
                 $article->api_source = 'newsdata.io';
@@ -66,20 +69,21 @@ class NewsController extends Controller
             }
         }
     }
+
     private function newsapi_top_headlines()
     {
         try {
             $this->newsApiResponse = Http::get('https://newsapi.org/v2/top-headlines', [
                 'country' => 'us',
-                'apiKey' => env('NEWSAPI_ORG_KEY')
+                'apiKey' => env('NEWSAPI_ORG_KEY'),
             ]);
             $articles = $this->newsApiResponse->json()['articles'];
 
-            for($x = 0; $x < count($articles); $x++) {
+            for ($x = 0; $x < count($articles); $x++) {
                 if (
                     isset($articles[$x]['author']) &&
                     isset($articles[$x]['content']) &&
-                    !NewsArticle::where('title', $articles[$x]['title'])->exists()
+                    ! NewsArticle::where('title', $articles[$x]['title'])->exists()
                 ) {
                     $article = new NewsArticle;
                     $article->api_source = 'newsapi.org';
@@ -97,7 +101,7 @@ class NewsController extends Controller
                 }
             }
 
-        } catch(\Exception $e) {
+        } catch (\Exception $e) {
             dd($e);
         }
     }

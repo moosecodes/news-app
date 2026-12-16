@@ -7,8 +7,7 @@
         "eslint:recommended",
         "plugin:vue/vue3-essential"
     ],
-    "overrides": [
-    ],
+    "overrides": [],
     "parserOptions": {
         "ecmaVersion": "latest",
         "sourceType": "module"
@@ -17,6 +16,13 @@
         "vue"
     ],
     "rules": {
-        "indent": ["error", 2]
+        "indent": [
+            "error",
+            2
+        ]
+    },
+    "globals": {
+        "axios": "readonly",
+        "Ziggy": "readonly"
     }
 }

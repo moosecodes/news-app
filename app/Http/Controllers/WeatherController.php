@@ -23,7 +23,7 @@ class WeatherController extends Controller
     {
         $response = Http::get(env('WEATHER_API_URL'), [
             'key' => env('WEATHER_API_KEY'),
-            'q' => $zip
+            'q' => $zip,
         ]);
         $reading = $response->json();
 

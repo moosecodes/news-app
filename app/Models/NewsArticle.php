@@ -12,6 +12,6 @@ class NewsArticle extends Model
     protected $fillable = [
         'favs',
         'views',
-        'saves'
+        'saves',
     ];
 }
