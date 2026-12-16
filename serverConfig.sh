@@ -1,7 +1,7 @@
 #!/bin/bash
 
 #tzselect
-mkdir -p /var/moosecodes/api && cd $_
+mkdir -p /opt/news-app && cd $_
 apt update -y && apt upgrade -y && apt install -y php-curl php-xml docker.io docker-compose composer php8.1-xdebug nodejs npm
 git clone https://github.com/moosecodes/news-app.git .
 composer update
