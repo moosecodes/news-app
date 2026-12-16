@@ -1,6 +1,11 @@
 name: Deploy
 
-# Runs when a version tag (v0.1.1, v1.0.0, ...) is pushed.
+# Release by pushing a version tag that points at a commit on main:
+#   git tag -a v1.2.3 -m "what changed" && git push origin v1.2.3
+#
+# Pipeline: CI checks -> tag must be on main -> deploy over SSH (with
+# automatic rollback, see deploy/remote-deploy.sh) -> public smoke test ->
+# GitHub release with generated notes.
 on:
   push:
     tags:
@@ -11,43 +16,39 @@ concurrency:
   group: deploy-production
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
-  test:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  check-tag:
+    name: Tag is on main
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
-          extensions: pdo_sqlite
-          coverage: none
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: npm
-
-      - name: Install PHP dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
-
-      - name: Build frontend
+          fetch-depth: 0
+      - name: Refuse tags that are not on main
         run: |
-          npm ci
-          npm run build
-
-      - name: Run tests
-        env:
-          APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
-          DB_CONNECTION: sqlite
-          DB_DATABASE: ':memory:'
-        run: vendor/bin/phpunit
+          git fetch --quiet origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::${GITHUB_REF_NAME} points at a commit that is not on main. Merge it to main first."
+            exit 1
+          fi
 
   deploy:
-    needs: test
+    name: Deploy to production
+    needs: [ci, check-tag]
     runs-on: ubuntu-latest
-    environment: production
+    environment:
+      name: production
+      url: https://news.moosecodes.net
     steps:
+      - uses: actions/checkout@v4
+
       - name: Set up SSH
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -63,27 +64,31 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/news-app' }}
-          TAG: ${{ github.ref_name }}
         run: |
-          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
             "$DEPLOY_USER@$DEPLOY_HOST" \
-            "DEPLOY_PATH='$DEPLOY_PATH' TAG='$TAG' bash -s" <<'REMOTE'
-          set -euo pipefail
-          cd "$DEPLOY_PATH"
+            "DEPLOY_PATH='$DEPLOY_PATH' bash -s -- '$GITHUB_REF_NAME'" < deploy/remote-deploy.sh
 
-          git fetch --tags --force origin
-          git checkout --force "$TAG"
+      - name: Smoke test public site
+        run: |
+          for _ in $(seq 1 10); do
+            if curl -fsS -o /dev/null --max-time 15 https://news.moosecodes.net/; then
+              echo "https://news.moosecodes.net is up"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::https://news.moosecodes.net did not respond with success after deploy"
+          exit 1
 
-          ./vendor/bin/sail up -d
-          ./vendor/bin/sail composer install --no-interaction --prefer-dist --optimize-autoloader
-          ./vendor/bin/sail npm ci
-          ./vendor/bin/sail npm run build
-          ./vendor/bin/sail artisan migrate --force
-
-          # Do not use config:cache: the controllers read API keys with env(),
-          # which returns null once config is cached.
-          ./vendor/bin/sail artisan optimize:clear
-          ./vendor/bin/sail artisan queue:restart
-
-          echo "Deployed $TAG"
-          REMOTE
+  release:
+    name: GitHub release
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create release with generated notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
