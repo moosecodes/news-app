@@ -31,15 +31,14 @@ Route::middleware([
     Route::get('/weather/{zip}', [WeatherController::class, 'create']);
 });
 
-Route::middleware([
-    'news'
-])->group(function() {
+Route::middleware('throttle:news-fetch')->group(function () {
     Route::get('/news/fetch', [NewsController::class, 'fetch']);
+});
 
+Route::middleware('throttle:article-actions')->group(function () {
     Route::put('/like', [LikeArticleController::class, 'like']);
     Route::put('/save', [SaveArticleController::class, 'save']);
 
     Route::post('/viewed', [ViewedArticleController::class, 'viewed']);
     Route::post('/search', [SearchNewsController::class, 'search']);  // primitive search component
 });
-

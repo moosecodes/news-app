@@ -20,7 +20,7 @@ async function handleView(viewDetails) {
   <a
     :href="link"
     target="_blank"
-    @click="handleView({ articleId, storeKey })"
+    @click="handleView({ article_id: articleId, source: storeKey })"
   >
     <slot />
   </a>

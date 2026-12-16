@@ -44,5 +44,15 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
+
+        // Likes, saves, views and searches: one visitor can't inflate counts by spamming.
+        RateLimiter::for('article-actions', function (Request $request) {
+            return Limit::perMinute(20)->by($request->user()?->id ?: $request->ip());
+        });
+
+        // Fetching hits the paid news APIs, so this limit is shared by everyone.
+        RateLimiter::for('news-fetch', function () {
+            return Limit::perHour(2)->by('news-fetch');
+        });
     }
 }
