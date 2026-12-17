@@ -32,3 +32,11 @@ Create landing page visits table:
 `sail artisan migrate:refresh --path=/database/migrations/visits`
 
 `sail artisan migrate:fresh`
+
+#### Production
+
+Runs at https://news.moosecodes.net on the shared droplet, in `/opt/news-app`, behind the edge Caddy proxy (app on `127.0.0.1:8130`).
+
+- First-time server setup: run `bash serverConfig.sh` on the server as the `deploy` user. It is safe to re-run.
+- Releases: push a version tag that is on `main`, e.g. `git tag -a v1.2.3 -m "what changed" && git push origin v1.2.3`. GitHub Actions runs CI, deploys with automatic rollback, smoke-tests the site and creates a GitHub release.
+- Headlines refresh at 06:00 and 18:00 (app timezone) via the `scheduler` container; run `./vendor/bin/sail artisan news:fetch` on the server to refresh now.
