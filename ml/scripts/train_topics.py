@@ -36,7 +36,8 @@ from newsml.data import ROOT, embed_articles, load_articles, texts  # noqa: E402
 from newsml.embedder import FastEmbedder  # noqa: E402
 from newsml.topics import TopicModel  # noqa: E402
 
-LABELS = ["business", "technology", "science", "health", "sports", "entertainment", "politics", "world"]
+# Same list as config/news.php "categories".
+LABELS = ["business", "technology", "science", "health", "sports", "entertainment", "politics", "world", "crypto", "ai"]
 STORY_THRESHOLD = 0.77  # same as the app (config/services.php ml.story_threshold)
 C_VALUES = (0.5, 1.0, 2.0, 4.0, 8.0, 16.0)
 CONFIDENCE_LEVELS = (0.3, 0.4, 0.5, 0.6, 0.7, 0.8)
@@ -126,7 +127,9 @@ def main() -> None:
     cross = []
     for outlet, n in Counter(outlets).most_common():
         test = outlets == outlet
-        if n < 30 or len(set(y[test])) < 3:
+        # Single-topic outlets (Decrypt, Ars Technica AI...) are held out too: their
+        # accuracy is how well the topic is recognized from an outlet never seen.
+        if n < 10:
             continue
         model = embedding_model(best_c).fit(x[~test], y[~test])
         cross.append((outlet, int(n), scores(y[test], model.predict(x[test]))))
@@ -188,7 +191,12 @@ def main() -> None:
         "",
         "| Held-out outlet | Articles | Accuracy | Macro F1 |",
         "|---|---|---|---|",
-        *[f"| {o} | {n} | {s['accuracy']:.3f} | {s['macro_f1']:.3f} |" for o, n, s in cross],
+        *[
+            f"| {o} | {n} | {s['accuracy']:.3f} | "
+            + (f"{s['macro_f1']:.3f}" if len(set(y[outlets == o])) >= 3 else "n/a (one topic)")
+            + " |"
+            for o, n, s in cross
+        ],
         "",
         "## Confidence threshold",
         "",
