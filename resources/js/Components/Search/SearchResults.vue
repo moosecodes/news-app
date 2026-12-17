@@ -7,6 +7,7 @@ defineProps({
   query: String,
   results: Array,
   loading: Boolean,
+  searchId: { type: Number, default: null },
 })
 defineEmits(['clear'])
 </script>
@@ -40,10 +41,12 @@ defineEmits(['clear'])
       </p>
       <div class="mt-8 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
         <ArticleBase
-          v-for="article in results"
+          v-for="(article, index) in results"
           :key="article.id"
           :article="article"
           store-key="search"
+          :search-id="searchId"
+          :position="index"
         />
       </div>
     </template>

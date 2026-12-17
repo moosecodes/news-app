@@ -15,7 +15,11 @@ const track = async ({article_id, source}) => {
   return response.data
 }
 
-export { likeArticle, saveArticle, track }
+// Which search result was opened; used to measure search quality.
+const logSearchClick = (searchId, articleId, position) =>
+  axios.post(`/api/search/${searchId}/click`, { article_id: articleId, position }).catch(() => {})
+
+export { likeArticle, saveArticle, track, logSearchClick }
 
 // Most feeds append " - Source Name" to headlines; the source is shown separately.
 const cleanTitle = (title = '') => {

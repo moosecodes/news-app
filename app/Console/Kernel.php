@@ -12,9 +12,10 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // Refresh the homepage headlines every 12 hours (app timezone).
+        // Refresh headlines every 3 hours: 8 requests a day per API, well
+        // inside the free plans (newsapi.org 100/day, newsdata.io 200/day).
         $schedule->command('news:fetch')
-            ->twiceDaily(6, 18)
+            ->everyThreeHours()
             ->withoutOverlapping();
     }
 

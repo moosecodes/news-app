@@ -1,13 +1,19 @@
 <script setup>
-import { track } from '@/Components/utils'
+import { logSearchClick, track } from '@/Components/utils'
 
 const props = defineProps({
   articleId: Number,
   link: String,
   storeKey: String,
+  // Set when the link is a search result.
+  searchId: { type: Number, default: null },
+  position: { type: Number, default: null },
 })
 
-const handleView = () => track({ article_id: props.articleId, source: props.storeKey })
+const handleView = () => {
+  track({ article_id: props.articleId, source: props.storeKey })
+  if (props.searchId !== null) logSearchClick(props.searchId, props.articleId, props.position)
+}
 </script>
 
 <template>

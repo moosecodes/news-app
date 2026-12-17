@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\NewsArticle;
+use App\Models\SearchQuery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -67,7 +68,7 @@ class SearchNewsTest extends TestCase
     {
         $this->article('Something else');
 
-        $this->search('zebra')->assertOk()->assertExactJson(['results' => []]);
+        $this->search('zebra')->assertOk()->assertJsonPath('results', []);
     }
 
     public function test_query_is_validated(): void
@@ -84,5 +85,35 @@ class SearchNewsTest extends TestCase
         }
 
         $this->search('election')->assertOk()->assertJsonCount(40, 'results');
+    }
+
+    public function test_searches_are_logged_anonymously(): void
+    {
+        $match = $this->article('Nvidia stock slides');
+
+        $response = $this->search('  nvidia   stock ')->assertOk();
+
+        $search = SearchQuery::sole();
+        $response->assertJsonPath('search_id', $search->id);
+        $this->assertSame('nvidia stock', $search->query);
+        $this->assertSame('keyword', $search->mode);
+        $this->assertSame([$match->id], $search->result_ids);
+    }
+
+    public function test_opening_a_result_is_recorded(): void
+    {
+        $match = $this->article('Nvidia stock slides');
+        $other = $this->article('Unrelated story');
+        $searchId = $this->search('nvidia')->json('search_id');
+
+        $this->postJson("/api/search/{$searchId}/click", ['article_id' => $match->id, 'position' => 0])
+            ->assertOk();
+        $this->postJson("/api/search/{$searchId}/click", ['article_id' => $other->id, 'position' => 1])
+            ->assertStatus(422);
+        $this->postJson('/api/search/999/click', ['article_id' => $match->id, 'position' => 0])
+            ->assertNotFound();
+
+        $this->assertDatabaseCount('search_clicks', 1);
+        $this->assertDatabaseHas('search_clicks', ['news_article_id' => $match->id, 'position' => 0]);
     }
 }

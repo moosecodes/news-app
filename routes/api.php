@@ -39,4 +39,5 @@ Route::middleware('throttle:article-actions')->group(function () {
 
     Route::post('/viewed', [ViewedArticleController::class, 'viewed']);
     Route::post('/search', [SearchNewsController::class, 'search']);
+    Route::post('/search/{search}/click', [SearchNewsController::class, 'click']);
 });

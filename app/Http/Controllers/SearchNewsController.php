@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\NewsArticle;
+use App\Models\SearchQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ class SearchNewsController extends Controller
             ->take(8);
 
         if ($words->isEmpty()) {
-            return response()->json(['results' => []]);
+            return $this->respond($validated['searchQuery'], 'keyword', collect());
         }
 
         $query = NewsArticle::query();
@@ -42,12 +43,49 @@ class SearchNewsController extends Controller
                 ->orWhereRaw("source_id LIKE ? ESCAPE '!'", [$like]));
         }
 
+        $results = $query
+            ->orderByDesc('publishedAt')
+            ->orderByDesc('id')
+            ->limit(self::MAX_RESULTS)
+            ->get();
+
+        return $this->respond($validated['searchQuery'], 'keyword', $results);
+    }
+
+    /**
+     * Records a result being opened, for evaluating search quality. Only
+     * articles that were in that search's results are accepted.
+     */
+    public function click(Request $request, SearchQuery $search): JsonResponse
+    {
+        $validated = $request->validate([
+            'article_id' => ['required', 'integer'],
+            'position' => ['required', 'integer', 'min:0', 'max:'.(self::MAX_RESULTS - 1)],
+        ]);
+
+        abort_unless(in_array($validated['article_id'], $search->result_ids, true), 422, 'Not a result of this search.');
+
+        $search->clicks()->create([
+            'news_article_id' => $validated['article_id'],
+            'position' => $validated['position'],
+        ]);
+
+        return response()->json(['recorded' => true]);
+    }
+
+    /** Logs the search anonymously (no user, no IP) and returns the results. */
+    private function respond(string $query, string $mode, $results): JsonResponse
+    {
+        $search = SearchQuery::create([
+            'query' => Str::squish($query),
+            'mode' => $mode,
+            'result_ids' => $results->pluck('id')->all(),
+        ]);
+
         return response()->json([
-            'results' => $query
-                ->orderByDesc('publishedAt')
-                ->orderByDesc('id')
-                ->limit(self::MAX_RESULTS)
-                ->get(),
+            'search_id' => $search->id,
+            'mode' => $mode,
+            'results' => $results,
         ]);
     }
 }

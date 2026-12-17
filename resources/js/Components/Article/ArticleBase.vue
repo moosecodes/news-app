@@ -8,6 +8,8 @@ defineProps({
   article: Object,
   storeKey: String,
   featured: Boolean,
+  searchId: { type: Number, default: null },
+  position: { type: Number, default: null },
 })
 </script>
 
@@ -17,6 +19,8 @@ defineProps({
       :article-id="article.id"
       :link="article.link"
       :store-key="storeKey"
+      :search-id="searchId"
+      :position="position"
     >
       <ArticleImage
         :src="article.image_url"
