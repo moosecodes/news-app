@@ -2,14 +2,16 @@
 
 namespace App\Services;
 
-use Anthropic\Client;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
- * NewsWriter backed by the Claude API (official Anthropic PHP SDK), with JSON
- * schema structured outputs so responses always parse.
+ * NewsWriter backed by the OpenAI Chat Completions API, called with Laravel's
+ * HTTP client. JSON-schema structured outputs (strict) make responses parse.
  */
-class ClaudeNewsWriter implements NewsWriter
+class OpenAiNewsWriter implements NewsWriter
 {
     private const RULES = <<<'TXT'
         You write for Cipher News, a news aggregator. You receive headlines and short descriptions exactly as
@@ -19,16 +21,14 @@ class ClaudeNewsWriter implements NewsWriter
         are an AI or refer to "the articles" or "the outlets' descriptions".
         TXT;
 
-    private ?Client $client = null;
-
     public function enabled(): bool
     {
-        return (bool) config('services.anthropic.key');
+        return (bool) config('services.openai.key');
     }
 
     public function model(): string
     {
-        return config('services.anthropic.model');
+        return config('services.openai.model');
     }
 
     public function summarizeStory(array $coverage): string
@@ -38,6 +38,7 @@ class ClaudeNewsWriter implements NewsWriter
             ->implode("\n\n");
 
         $result = $this->json(
+            'story_summary',
             self::RULES."\n\nSummarize one news story covered by several outlets in 2-3 sentences (at most 70 words): what happened, then any detail only some outlets report.",
             "Coverage of the story:\n\n{$material}",
             [
@@ -59,6 +60,7 @@ class ClaudeNewsWriter implements NewsWriter
             ->implode("\n\n");
 
         $result = $this->json(
+            'briefing',
             self::RULES."\n\nWrite the {$edition} briefing: a short title (at most 8 words), then one item per story, "
                 .'most important first, each a single sentence of at most 30 words. Use only the story_id values given; '
                 .'skip stories that are trivia, quizzes, listicles or promotions. Between 4 and 7 items.',
@@ -90,37 +92,47 @@ class ClaudeNewsWriter implements NewsWriter
     }
 
     /** Sends one request and returns the decoded JSON answer. */
-    private function json(string $system, string $user, array $schema, int $maxTokens): array
+    private function json(string $name, string $system, string $user, array $schema, int $maxTokens): array
     {
-        $message = $this->client()->messages->create(
-            model: $this->model(),
-            maxTokens: $maxTokens,
-            system: $system,
-            messages: [['role' => 'user', 'content' => $user]],
-            // Short, simple writing: little thinking needed.
-            outputConfig: [
-                'effort' => config('services.anthropic.effort'),
-                'format' => ['type' => 'json_schema', 'schema' => $schema],
+        $body = [
+            'model' => $this->model(),
+            'messages' => [
+                ['role' => 'system', 'content' => $system],
+                ['role' => 'user', 'content' => $user],
             ],
-        );
-
-        if ($message->stopReason !== 'end_turn') {
-            throw new RuntimeException("Claude stopped with {$message->stopReason}");
+            // Includes any reasoning tokens on reasoning models.
+            'max_completion_tokens' => $maxTokens,
+            'response_format' => [
+                'type' => 'json_schema',
+                'json_schema' => ['name' => $name, 'strict' => true, 'schema' => $schema],
+            ],
+        ];
+        // Only reasoning models accept this, so it is sent only when configured.
+        if ($effort = config('services.openai.reasoning_effort')) {
+            $body['reasoning_effort'] = $effort;
         }
-        foreach ($message->content as $block) {
-            if ($block->type === 'text') {
-                return json_decode($block->text, true, flags: JSON_THROW_ON_ERROR);
-            }
+
+        $choice = $this->http()->post('chat/completions', $body)->throw()->json('choices.0');
+
+        if (! empty($choice['message']['refusal'])) {
+            throw new RuntimeException('OpenAI refused: '.$choice['message']['refusal']);
+        }
+        if (($choice['finish_reason'] ?? null) !== 'stop') {
+            throw new RuntimeException('OpenAI stopped with '.($choice['finish_reason'] ?? 'no choice'));
         }
 
-        throw new RuntimeException('Claude returned no text');
+        return json_decode($choice['message']['content'], true, flags: JSON_THROW_ON_ERROR);
     }
 
-    private function client(): Client
+    private function http(): PendingRequest
     {
-        return $this->client ??= new Client(
-            apiKey: config('services.anthropic.key'),
-            requestOptions: ['maxRetries' => 2],
-        );
+        return Http::baseUrl(config('services.openai.url'))
+            ->withToken(config('services.openai.key'))
+            ->acceptJson()
+            ->connectTimeout(5)
+            ->timeout(120)
+            // Retry rate limits, overload and network errors, not bad requests.
+            ->retry(3, 2000, fn ($e) => ! $e instanceof RequestException
+                || in_array($e->response->status(), [429, 500, 502, 503], true), throw: true);
     }
 }

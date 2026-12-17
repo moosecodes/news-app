@@ -24,7 +24,7 @@ class Kernel extends ConsoleKernel
             ->everyFiveMinutes()
             ->withoutOverlapping();
 
-        // AI writing (Claude API; does nothing without ANTHROPIC_API_KEY):
+        // AI writing (OpenAI API; does nothing without OPENAI_API_KEY):
         // summaries of stories several outlets cover, and the briefing.
         $schedule->command('news:digest')
             ->everyFifteenMinutes()

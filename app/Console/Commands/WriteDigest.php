@@ -13,12 +13,12 @@ class WriteDigest extends Command
         {--briefing : Write the briefing for the current edition instead of story summaries}
         {--edition= : Briefing edition, e.g. 2026-12-17-morning}';
 
-    protected $description = 'Write AI story summaries, or the twice-daily briefing (Claude API)';
+    protected $description = 'Write AI story summaries, or the twice-daily briefing (OpenAI API)';
 
     public function handle(NewsDigest $digest, NewsWriter $writer): int
     {
         if (! $writer->enabled()) {
-            $this->warn('AI writing disabled (ANTHROPIC_API_KEY is not set)');
+            $this->warn('AI writing disabled (OPENAI_API_KEY is not set)');
 
             return self::SUCCESS;
         }

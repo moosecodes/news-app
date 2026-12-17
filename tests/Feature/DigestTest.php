@@ -83,7 +83,7 @@ class DigestTest extends TestCase
 
     public function test_old_stories_and_the_daily_limit_are_respected(): void
     {
-        config(['services.anthropic.daily_summaries' => 1]);
+        config(['services.openai.daily_summaries' => 1]);
         $old = $this->article('Old news', 'Outlet 1', null, ['publishedAt' => now()->subDays(3)->utc()->toIso8601ZuluString()]);
         $this->article('Old news (2)', 'Outlet 2', $old->id, ['publishedAt' => now()->subDays(3)->utc()->toIso8601ZuluString()]);
         $this->story('First', 2);
@@ -132,7 +132,7 @@ class DigestTest extends TestCase
         $this->story('Fed raises rates', 3);
 
         $this->artisan('news:digest')
-            ->expectsOutput('AI writing disabled (ANTHROPIC_API_KEY is not set)')
+            ->expectsOutput('AI writing disabled (OPENAI_API_KEY is not set)')
             ->assertSuccessful();
         $this->assertSame(0, StorySummary::count());
     }

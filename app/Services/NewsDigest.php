@@ -29,7 +29,7 @@ class NewsDigest
      */
     public function summarizeStories(): int
     {
-        $left = config('services.anthropic.daily_summaries')
+        $left = config('services.openai.daily_summaries')
             - StorySummary::where('updated_at', '>=', now()->startOfDay())->count();
         $limit = min(self::SUMMARIES_PER_RUN, max(0, $left));
 

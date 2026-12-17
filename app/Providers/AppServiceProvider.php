@@ -2,8 +2,8 @@
 
 namespace App\Providers;
 
-use App\Services\ClaudeNewsWriter;
 use App\Services\NewsWriter;
+use App\Services\OpenAiNewsWriter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -13,7 +13,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->singleton(NewsWriter::class, ClaudeNewsWriter::class);
+        $this->app->singleton(NewsWriter::class, OpenAiNewsWriter::class);
     }
 
     /**

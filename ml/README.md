@@ -1,7 +1,7 @@
 # Cipher News ML
 
 The machine learning behind [news.moosecodes.net](https://news.moosecodes.net): semantic search, grouping
-articles into stories, topic classification, recommendations, and AI summaries written with Claude.
+articles into stories, topic classification, recommendations, and AI summaries written with the OpenAI API.
 
 ## How it fits together
 
@@ -13,7 +13,7 @@ articles into stories, topic classification, recommendations, and AI summaries w
  (RSS/newsdata give           3. predict missing topics                       topic labels
   topic labels)                                                               "For you" feed
                               news:digest (every 15 min, 07:00/17:00)
-                              4. summarize multi-outlet stories ─▶ Claude API ─▶ story summaries
+                              4. summarize multi-outlet stories ─▶ OpenAI API ─▶ story summaries
                               5. write the briefing                            briefing
 ```
 
@@ -49,16 +49,17 @@ is the main thing more data and more sources should improve.
 There is not yet enough interaction data to evaluate either offline; the search click log and saves are collected for
 that.
 
-## AI summaries (Claude)
+## AI summaries (OpenAI)
 
-`app/Services/ClaudeNewsWriter.php`, through the official Anthropic PHP SDK with JSON-schema structured outputs.
+`app/Services/OpenAiNewsWriter.php`, calling the Chat Completions API with Laravel's HTTP client and strict
+JSON-schema structured outputs.
 
 - **Story summaries** only for stories covered by two or more outlets: most feeds give a one-sentence description, so
   "summarizing" a single article would only reword it. Rewritten when more outlets join.
 - **Briefing** twice a day from the most-covered recent stories. Items that refer to a story it was not given are
   dropped, so it can only link to real articles.
 - The prompt allows only facts in the outlets' headlines and descriptions, and the site labels the text as AI-written.
-- Off unless `ANTHROPIC_API_KEY` is set; `ANTHROPIC_DAILY_SUMMARIES` caps cost.
+- Off unless `OPENAI_API_KEY` is set; `OPENAI_DAILY_SUMMARIES` caps cost.
 
 ## Datasets
 

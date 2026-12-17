@@ -35,7 +35,7 @@ defineProps({
       </li>
     </ul>
     <p class="mt-6 text-xs text-zinc-500">
-      Written by AI (Claude) from the headlines and descriptions outlets published. It can make mistakes; follow the links for the full stories.
+      Written by AI (OpenAI) from the headlines and descriptions outlets published. It can make mistakes; follow the links for the full stories.
     </p>
   </section>
 </template>

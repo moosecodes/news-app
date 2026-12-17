@@ -3,7 +3,7 @@
 namespace App\Services;
 
 /**
- * Writes AI text about the news. Implemented by ClaudeNewsWriter; tests bind
+ * Writes AI text about the news. Implemented by OpenAiNewsWriter; tests bind
  * a fake. Inputs are only what the outlets published (headline, description),
  * and the prompts forbid adding facts that are not in them.
  */

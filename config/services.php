@@ -51,13 +51,15 @@ return [
         'category_min_confidence' => 0.5,
     ],
 
-    // Claude API, for story summaries and the briefing. Empty key disables them.
-    'anthropic' => [
-        'key' => env('ANTHROPIC_API_KEY'),
-        'model' => env('ANTHROPIC_MODEL', 'claude-opus-5-5'),
-        'effort' => env('ANTHROPIC_EFFORT', 'low'),
+    // OpenAI API, for story summaries and the briefing. Empty key disables them.
+    'openai' => [
+        'key' => env('OPENAI_API_KEY'),
+        'url' => env('OPENAI_URL', 'https://api.openai.com/v1'),
+        'model' => env('OPENAI_MODEL', 'gpt-5-mini'),
+        // For reasoning models; set OPENAI_REASONING_EFFORT= (empty) for models without reasoning.
+        'reasoning_effort' => env('OPENAI_REASONING_EFFORT', 'low'),
         // Cost guard: at most this many story summaries per day.
-        'daily_summaries' => (int) env('ANTHROPIC_DAILY_SUMMARIES', 40),
+        'daily_summaries' => (int) env('OPENAI_DAILY_SUMMARIES', 40),
     ],
 
     'newsdata' => [
