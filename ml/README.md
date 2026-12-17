@@ -9,7 +9,7 @@ articles into stories, topic classification, recommendations, and AI summaries w
  news:fetch (every 3h)        news:enrich (every 5 min)                      website
  ─────────────────────        ─────────────────────────────────────          ──────────────────────
  NewsAPI, NewsData.io,  ───▶  1. embed new articles      ──▶ ML service ──▶  hybrid search
- BBC + NPR section RSS        2. group into stories           (this dir)      one card per story
+ BBC, NPR, AI, crypto RSS     2. group into stories           (this dir)      one card per story
  (RSS/newsdata give           3. predict missing topics                       topic labels
   topic labels)                                                               "For you" feed
                               news:digest (every 15 min, 07:00/17:00)
@@ -68,7 +68,7 @@ JSON-schema structured outputs.
 
 ## Datasets
 
-- **Topic labels for free:** section RSS feeds (BBC Business, NPR Health, …) and newsdata.io categories label every
+- **Topic labels for free:** section RSS feeds (BBC Business, NPR Health, Decrypt for crypto, Ars Technica AI, …) and newsdata.io categories label every
   article they provide (`category_source = "source"`), about 350 per fetch. Only these are used for training;
   predictions are stored as `category_source = "model"`.
 - **Search logs:** anonymous queries, shown results and clicks (`search_queries`, `search_clicks`), for future

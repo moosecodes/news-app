@@ -19,6 +19,10 @@ return [
         'entertainment',
         'politics',
         'world',
+        // Specialist topics, labeled by dedicated outlets' feeds below. An
+        // article gets one label, so AI news is "ai" rather than "technology".
+        'crypto',
+        'ai',
     ],
 
     // newsdata.io allows five categories per request on the free plan, so the
@@ -62,6 +66,12 @@ return [
             ['source' => 'NPR', 'category' => 'world', 'url' => 'https://feeds.npr.org/1004/rss.xml'],
             ['source' => 'NPR', 'category' => 'entertainment', 'url' => 'https://feeds.npr.org/1008/rss.xml'],
             ['source' => 'NPR', 'category' => 'sports', 'url' => 'https://feeds.npr.org/1055/rss.xml'],
+            ['source' => 'Ars Technica', 'category' => 'ai', 'url' => 'https://arstechnica.com/ai/feed/'],
+            ['source' => 'TechCrunch', 'category' => 'ai', 'url' => 'https://techcrunch.com/category/artificial-intelligence/feed/'],
+            ['source' => 'MIT Technology Review', 'category' => 'ai', 'url' => 'https://www.technologyreview.com/topic/artificial-intelligence/feed'],
+            ['source' => 'Decrypt', 'category' => 'crypto', 'url' => 'https://decrypt.co/feed'],
+            ['source' => 'Cointelegraph', 'category' => 'crypto', 'url' => 'https://cointelegraph.com/rss'],
+            ['source' => 'The Block', 'category' => 'crypto', 'url' => 'https://www.theblock.co/rss.xml'],
         ],
     ],
 

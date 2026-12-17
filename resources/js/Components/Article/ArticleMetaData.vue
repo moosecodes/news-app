@@ -9,6 +9,10 @@ const props = defineProps({
 
 const title = computed(() => cleanTitle(props.article.title))
 const sources = computed(() => props.article.story_sources ?? 1)
+// Category keys shown differently from their capitalized key.
+const categoryLabels = { ai: 'AI' };
+const categoryLabel = computed(() => categoryLabels[props.article.category] ?? props.article.category);
+
 // Predicted categories say so in a tooltip.
 const categoryNote = computed(() => props.article.category_source === 'model'
   ? `Topic predicted by our classifier (${Math.round((props.article.category_confidence ?? 0) * 100)}% confident)`
@@ -34,7 +38,7 @@ const date = computed(() => formatDate(props.article.publishedAt))
         v-if="article.category"
         class="rounded-full bg-zinc-100 px-2 py-0.5 capitalize text-zinc-600"
         :title="categoryNote"
-      >{{ article.category }}</span>
+      >{{ categoryLabel }}</span>
       <span
         v-if="sources > 1"
         class="text-zinc-500"

@@ -8,7 +8,7 @@ These are the APIs that are consumed by this application:
 
 - newsapi api
 - newsdata api
-- BBC News and NPR section RSS feeds
+- BBC News and NPR section RSS feeds, plus AI (Ars Technica, TechCrunch, MIT Technology Review) and crypto (Decrypt, Cointelegraph, The Block) feeds
 - weather api
 - OpenAI API (optional: story summaries and the briefing)
 

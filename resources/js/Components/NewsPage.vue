@@ -166,7 +166,7 @@ const clear = () => {
     <footer class="border-t border-zinc-200">
       <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm text-zinc-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
         <ApplicationLogo class="scale-90 origin-left" />
-        <p>Headlines from NewsAPI, NewsData.io, BBC News and NPR. Stories open on the publisher's site.</p>
+        <p>Headlines from NewsAPI, NewsData.io, BBC News, NPR and specialist AI and crypto outlets. Stories open on the publisher's site.</p>
       </div>
     </footer>
   </div>
