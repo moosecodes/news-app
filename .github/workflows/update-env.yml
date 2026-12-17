@@ -1,0 +1,78 @@
+name: Update production env
+
+# Applies your news.env (stored as the PRODUCTION_ENV secret) to the
+# production .env without a release. Usually started by deploy/push-env.sh;
+# also runnable from the Actions tab. Tag deploys apply it too.
+#
+# Merge rules, backups and protected keys: deploy/merge-env.sh.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run: list which keys would change, change nothing'
+        type: boolean
+        default: false
+
+# Shares the deploy queue, so it never runs during a deploy.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  apply:
+    name: Apply news.env
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://news.moosecodes.net
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the PRODUCTION_ENV secret
+        env:
+          PRODUCTION_ENV: ${{ secrets.PRODUCTION_ENV }}
+        run: |
+          if [ -z "$PRODUCTION_ENV" ]; then
+            echo "::error::The PRODUCTION_ENV secret is not set. Run deploy/push-env.sh to upload news.env."
+            exit 1
+          fi
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: ${{ inputs.dry_run && 'Dry run' || 'Merge into .env and restart' }}
+        env:
+          PRODUCTION_ENV: ${{ secrets.PRODUCTION_ENV }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/news-app' }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = true ]; then
+            bash deploy/ship-env.sh --dry-run
+          else
+            bash deploy/ship-env.sh --restart
+          fi
+
+      - name: Smoke test public site
+        if: ${{ !inputs.dry_run }}
+        run: |
+          for _ in $(seq 1 10); do
+            if curl -fsS -o /dev/null --max-time 15 https://news.moosecodes.net/; then
+              echo "https://news.moosecodes.net is up"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::https://news.moosecodes.net did not respond with success"
+          exit 1

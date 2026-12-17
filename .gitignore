@@ -19,3 +19,8 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
+
+# Production settings with secrets (deploy/push-env.sh); the repo is public
+news.env
+.env.bak-*
+.env.tmp.*

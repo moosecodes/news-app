@@ -59,6 +59,21 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
 
+      # Your news.env, uploaded by deploy/push-env.sh. The deploy below
+      # restarts everything, and rolls back the code (not .env) on failure.
+      - name: Apply news.env (PRODUCTION_ENV secret)
+        env:
+          PRODUCTION_ENV: ${{ secrets.PRODUCTION_ENV }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/news-app' }}
+        run: |
+          if [ -z "$PRODUCTION_ENV" ]; then
+            echo "No PRODUCTION_ENV secret; .env is left as it is"
+            exit 0
+          fi
+          bash deploy/ship-env.sh
+
       - name: Deploy ${{ github.ref_name }}
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
