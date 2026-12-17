@@ -7,6 +7,7 @@ import LoginLinks from '@/Components/LoginLinks.vue'
 import ArticleBase from '@/Components/Article/ArticleBase.vue'
 import ArticleSection from '@/Components/Article/ArticleSection.vue'
 import TrendingList from '@/Components/TrendingList.vue'
+import BriefingPanel from '@/Components/BriefingPanel.vue'
 import WeatherWidget from '@/Components/Weather/WeatherWidget.vue'
 import SearchPrimitive from '@/Components/Search/SearchPrimitive.vue'
 import SearchResults from '@/Components/Search/SearchResults.vue'
@@ -14,6 +15,9 @@ import SearchResults from '@/Components/Search/SearchResults.vue'
 const props = defineProps({
   newest: Array,
   trending: Array,
+  briefing: { type: Object, default: null },
+  // Recommendations from the user's saved articles (empty for guests).
+  forYou: { type: Array, default: () => [] },
   canLogin: Boolean,
   canRegister: Boolean,
 })
@@ -134,6 +138,20 @@ const clear = () => {
             <TrendingList :articles="newsStore.trending" />
           </aside>
         </div>
+
+        <BriefingPanel
+          v-if="briefing?.items?.length"
+          class="mt-16 lg:mt-20"
+          :briefing="briefing"
+        />
+
+        <ArticleSection
+          v-if="forYou.length"
+          class="mt-16 lg:mt-20"
+          title="For you"
+          :articles="forYou"
+          store-key="for-you"
+        />
 
         <ArticleSection
           v-if="latest.length"

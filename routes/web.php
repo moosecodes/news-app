@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\SaveArticleController;
+use App\Models\Briefing;
 use App\Models\NewsArticle;
+use App\Services\Recommender;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -18,12 +20,12 @@ use Inertia\Inertia;
 |
 */
 
-Route::get('/', function () {
+Route::get('/', function (Request $request, Recommender $recommender) {
     $newest = NewsArticle::homepageMix(10);
-
-    $trending = NewsArticle::query()->orderBy('favs', 'DESC')
-        ->limit(3)
-        ->get();
+    $trending = NewsArticle::trending(3);
+    $forYou = $request->user() ? $recommender->forUser($request->user())
+        ->reject(fn (NewsArticle $a) => $newest->contains('id', $a->id))
+        ->values() : [];
 
     return Inertia::render('HomePage', [
         'canLogin' => Route::has('login'),
@@ -32,6 +34,8 @@ Route::get('/', function () {
         'phpVersion' => PHP_VERSION,
         'newest' => $newest,
         'trending' => $trending,
+        'briefing' => Briefing::forHomepage(),
+        'forYou' => $forYou,
     ]);
 });
 

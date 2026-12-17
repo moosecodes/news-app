@@ -8,8 +8,13 @@ These are the APIs that are consumed by this application:
 
 - newsapi api
 - newsdata api
-- newscatcher api
+- BBC News and NPR section RSS feeds
 - weather api
+- Claude API (optional: story summaries and the briefing)
+
+Machine learning (semantic search, story grouping, topic classification,
+recommendations) lives in [`ml/`](ml/README.md), a Python service that runs
+next to the app in Docker.
 
 #### This application uses docker compose via Laravel Sail to start.
 To start:
@@ -39,4 +44,5 @@ Runs at https://news.moosecodes.net on the shared droplet, in `/opt/news-app`, b
 
 - First-time server setup: run `bash serverConfig.sh` on the server as the `deploy` user. It is safe to re-run.
 - Releases: push a version tag that is on `main`, e.g. `git tag -a v1.2.3 -m "what changed" && git push origin v1.2.3`. GitHub Actions runs CI, deploys with automatic rollback, smoke-tests the site and creates a GitHub release.
-- Headlines refresh at 06:00 and 18:00 (app timezone) via the `scheduler` container; run `./vendor/bin/sail artisan news:fetch` on the server to refresh now.
+- The `scheduler` container fetches headlines every 3 hours (`news:fetch`), runs the ML pipeline every 5 minutes (`news:enrich`), and writes AI summaries every 15 minutes and the briefing at 07:00 and 17:00 (`news:digest`). Run any of them with `./vendor/bin/sail artisan <command>` on the server.
+- AI summaries and the briefing need `ANTHROPIC_API_KEY` in the server's `.env` (optional: `ANTHROPIC_MODEL`, default `claude-opus-5-5`; `ANTHROPIC_DAILY_SUMMARIES`, default 40). Without a key the rest of the site works and these features stay off.

@@ -7,6 +7,8 @@ defineProps({
   canRegister: Boolean,
   newest: Array,
   trending: Array,
+  briefing: { type: Object, default: null },
+  forYou: { type: Array, default: () => [] },
 })
 </script>
 
@@ -16,6 +18,8 @@ defineProps({
   <NewsPage
     :newest="newest"
     :trending="trending"
+    :briefing="briefing"
+    :for-you="forYou"
     :can-login="canLogin"
     :can-register="canRegister"
   />

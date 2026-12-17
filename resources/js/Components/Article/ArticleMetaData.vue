@@ -47,8 +47,19 @@ const date = computed(() => formatDate(props.article.publishedAt))
     >
       {{ title }}
     </h3>
+    <template v-if="article.story_summary">
+      <p
+        class="mt-3 text-zinc-600"
+        :class="featured ? 'text-base leading-relaxed' : 'text-sm leading-6 line-clamp-4'"
+      >
+        {{ article.story_summary }}
+      </p>
+      <p class="mt-2 text-xs text-zinc-400">
+        AI summary of {{ sources }} outlets' coverage
+      </p>
+    </template>
     <p
-      v-if="article.description"
+      v-else-if="article.description"
       class="mt-3 text-zinc-600"
       :class="featured ? 'text-base leading-relaxed line-clamp-3' : 'text-sm leading-6 line-clamp-2'"
     >

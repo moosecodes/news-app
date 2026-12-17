@@ -1,7 +1,7 @@
 # Cipher News ML
 
 The machine learning behind [news.moosecodes.net](https://news.moosecodes.net): semantic search, grouping
-articles into stories and topic classification.
+articles into stories, topic classification, recommendations, and AI summaries written with Claude.
 
 ## How it fits together
 
@@ -11,7 +11,10 @@ articles into stories and topic classification.
  NewsAPI, NewsData.io,  ───▶  1. embed new articles      ──▶ ML service ──▶  hybrid search
  BBC + NPR section RSS        2. group into stories           (this dir)      one card per story
  (RSS/newsdata give           3. predict missing topics                       topic labels
-  topic labels)
+  topic labels)                                                               "For you" feed
+                              news:digest (every 15 min, 07:00/17:00)
+                              4. summarize multi-outlet stories ─▶ Claude API ─▶ story summaries
+                              5. write the briefing                            briefing
 ```
 
 - **ML service** (`newsml/api.py`): FastAPI in Docker, CPU only. Embeds text with
@@ -34,6 +37,28 @@ Caveats, honestly: the evaluation sets are small and were labeled by an AI assis
 with the sampling design recorded in `eval/story_pairs.meta.json`; review them before trusting the numbers. The
 topic model generalizes poorly to an outlet it has never seen (0.34 accuracy with all BBC articles held out), which
 is the main thing more data and more sources should improve.
+
+## Recommendations and trending
+
+- **For you** (`app/Services/Recommender.php`): the average embedding of a user's latest saves, compared with recent
+  articles. One article per story and at most two per topic keep it varied. Computed on each visit; nothing about the
+  user is stored beyond their saves.
+- **Trending**: likes, saves and views over the last 3 days, decayed by age like Hacker News ranking:
+  `(likes×2 + saves×3 + views) / (hours + 2)^1.5`.
+
+There is not yet enough interaction data to evaluate either offline; the search click log and saves are collected for
+that.
+
+## AI summaries (Claude)
+
+`app/Services/ClaudeNewsWriter.php`, through the official Anthropic PHP SDK with JSON-schema structured outputs.
+
+- **Story summaries** only for stories covered by two or more outlets: most feeds give a one-sentence description, so
+  "summarizing" a single article would only reword it. Rewritten when more outlets join.
+- **Briefing** twice a day from the most-covered recent stories. Items that refer to a story it was not given are
+  dropped, so it can only link to real articles.
+- The prompt allows only facts in the outlets' headlines and descriptions, and the site labels the text as AI-written.
+- Off unless `ANTHROPIC_API_KEY` is set; `ANTHROPIC_DAILY_SUMMARIES` caps cost.
 
 ## Datasets
 

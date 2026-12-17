@@ -51,6 +51,15 @@ return [
         'category_min_confidence' => 0.5,
     ],
 
+    // Claude API, for story summaries and the briefing. Empty key disables them.
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('ANTHROPIC_MODEL', 'claude-opus-5-5'),
+        'effort' => env('ANTHROPIC_EFFORT', 'low'),
+        // Cost guard: at most this many story summaries per day.
+        'daily_summaries' => (int) env('ANTHROPIC_DAILY_SUMMARIES', 40),
+    ],
+
     'newsdata' => [
         'url' => env('NEWSDATA_API_URL', 'https://newsdata.io/api/1/news'),
         'key' => env('NEWSDATA_API_KEY'),

@@ -37,8 +37,43 @@ class NewsArticle extends Model
     }
 
     /**
-     * Adds story_sources (how many different outlets covered the story) to
-     * each article, for the "N sources" label.
+     * Trending: engagement in the last 3 days, decaying with age, like
+     * Hacker News ranking: (likes*2 + saves*3 + views) / (hours + 2)^1.5.
+     * Falls back to the most-liked articles when there is too little activity.
+     */
+    public static function trending(int $limit = 3): Collection
+    {
+        $now = now()->getTimestamp();
+        $recent = static::query()
+            ->where('created_at', '>=', now()->subDays(3))
+            ->whereRaw('favs + saves + views > 0')
+            ->get()
+            ->sortByDesc(function (NewsArticle $a) use ($now) {
+                $published = $a->publishedAt ? strtotime($a->publishedAt) : false;
+                $hours = max(0, ($now - ($published ?: $a->created_at->getTimestamp())) / 3600);
+
+                return ($a->favs * 2 + $a->saves * 3 + $a->views) / (($hours + 2) ** 1.5);
+            })
+            ->take($limit)
+            ->values();
+
+        if ($recent->count() >= $limit) {
+            return $recent;
+        }
+
+        $fallback = static::query()
+            ->whereNotIn('id', $recent->pluck('id'))
+            ->orderByDesc('favs')
+            ->orderByDesc('id')
+            ->limit($limit - $recent->count())
+            ->get();
+
+        return $recent->concat($fallback)->values();
+    }
+
+    /**
+     * Adds story_sources (how many different outlets covered the story) and
+     * story_summary (AI summary across outlets, if written) to each article.
      */
     public static function withStoryCoverage(Collection $articles): Collection
     {
@@ -49,10 +84,13 @@ class NewsArticle extends Model
             ->selectRaw('story_id, count(distinct source_id) as sources')
             ->pluck('sources', 'story_id');
 
-        return $articles->each(fn (NewsArticle $article) => $article->setAttribute(
-            'story_sources',
-            (int) ($coverage[$article->story_id] ?? 1),
-        ));
+        $summaries = $storyIds->isEmpty() ? collect() : StorySummary::query()
+            ->whereIn('story_id', $storyIds)
+            ->pluck('summary', 'story_id');
+
+        return $articles->each(fn (NewsArticle $article) => $article
+            ->setAttribute('story_sources', (int) ($coverage[$article->story_id] ?? 1))
+            ->setAttribute('story_summary', $summaries[$article->story_id] ?? null));
     }
 
     /**

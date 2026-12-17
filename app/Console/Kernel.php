@@ -23,6 +23,15 @@ class Kernel extends ConsoleKernel
         $schedule->command('news:enrich')
             ->everyFiveMinutes()
             ->withoutOverlapping();
+
+        // AI writing (Claude API; does nothing without ANTHROPIC_API_KEY):
+        // summaries of stories several outlets cover, and the briefing.
+        $schedule->command('news:digest')
+            ->everyFifteenMinutes()
+            ->withoutOverlapping();
+        $schedule->command('news:digest --briefing')
+            ->twiceDaily(7, 17)
+            ->withoutOverlapping();
     }
 
     /**
