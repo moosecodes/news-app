@@ -17,8 +17,11 @@ use Inertia\Inertia;
 */
 
 Route::get('/', function () {
-    $newest = NewsArticle::query()->where('api_source', '=', 'newsapi.org')
-        ->orderBy('id', 'DESC')
+    // Newest stories from every source, by publish time (ISO 8601 strings sort
+    // chronologically); id breaks ties and orders articles without a date.
+    $newest = NewsArticle::query()
+        ->orderByDesc('publishedAt')
+        ->orderByDesc('id')
         ->limit(10)
         ->get();
 

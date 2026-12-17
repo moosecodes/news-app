@@ -22,8 +22,9 @@ const newsStore = useNewsStore()
 newsStore.newest = props.newest ?? []
 newsStore.trending = props.trending ?? []
 
-const lead = computed(() => newsStore.newest[0])
-const latest = computed(() => newsStore.newest.slice(1))
+// The lead slot is large, so give it the newest story that has a photo.
+const lead = computed(() => newsStore.newest.find((a) => a.image_url) ?? newsStore.newest[0])
+const latest = computed(() => newsStore.newest.filter((a) => a !== lead.value))
 
 const today = new Date().toLocaleDateString('en-US', {
   weekday: 'long',

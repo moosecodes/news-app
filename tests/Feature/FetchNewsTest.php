@@ -91,6 +91,37 @@ class FetchNewsTest extends TestCase
         $this->assertSame(1, NewsArticle::count());
     }
 
+    public function test_newsdata_api_v2_fields_are_mapped(): void
+    {
+        Http::fake([
+            'newsapi.test/*' => Http::response(['articles' => []]),
+            'newsdata.test/*' => Http::response(['status' => 'success', 'results' => [
+                [
+                    'title' => 'Nuggets and Blazers scuffle',
+                    'meta_description' => 'Tempers flared.',
+                    'content' => 'ONLY AVAILABLE IN PAID PLANS',
+                    'url' => 'https://example.com/v2',
+                    'published_at' => '2026-12-16T15:10:55Z',
+                    'language' => 'english',
+                    'media' => ['image_url' => 'https://example.com/v2.jpg', 'video_url' => null],
+                    'source' => ['name' => 'Lufkindailynews', 'url' => 'https://lufkindailynews.com'],
+                ],
+            ]]),
+        ]);
+
+        $this->artisan('news:fetch')
+            ->expectsOutput('newsdata.io: 1 new articles')
+            ->assertSuccessful();
+
+        $article = NewsArticle::where('api_source', 'newsdata.io')->sole();
+        $this->assertSame('https://example.com/v2', $article->link);
+        $this->assertSame('Lufkindailynews', $article->source_id);
+        $this->assertSame('Tempers flared.', $article->description);
+        $this->assertSame('2026-12-16T15:10:55Z', $article->publishedAt);
+        $this->assertSame('https://example.com/v2.jpg', $article->image_url);
+        $this->assertNull($article->content);
+    }
+
     public function test_endpoint_queries_each_source_once(): void
     {
         $this->fakeSources();

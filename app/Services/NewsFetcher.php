@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\NewsArticle;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -58,7 +59,7 @@ class NewsFetcher
                 'link' => $item['url'] ?? null,
                 'description' => $item['description'] ?? null,
                 'content' => $item['content'],
-                'publishedAt' => $item['publishedAt'] ?? null,
+                'publishedAt' => $this->isoDate($item['publishedAt'] ?? null),
                 'author' => $item['author'],
                 'image_url' => $item['urlToImage'] ?? null,
             ]);
@@ -78,24 +79,46 @@ class NewsFetcher
 
         $saved = 0;
         foreach ($articles as $item) {
-            if (empty($item['title']) || empty($item['link'])) {
+            // Field names differ between newsdata.io API v1 and v2; accept both.
+            $link = $item['link'] ?? $item['url'] ?? null;
+            if (empty($item['title']) || empty($link)) {
                 continue;
             }
 
             $saved += $this->store([
                 'api_source' => 'newsdata.io',
-                'source_id' => $item['source_id'] ?? null,
+                'source_id' => $item['source_id'] ?? $item['source']['name'] ?? null,
                 'title' => $item['title'],
-                'link' => $item['link'],
-                'description' => $item['description'] ?? null,
-                'content' => $item['content'] ?? null,
-                'publishedAt' => $item['pubDate'] ?? null,
-                'image_url' => $item['image_url'] ?? null,
+                'link' => $link,
+                'description' => $item['description'] ?? $item['meta_description'] ?? null,
+                'content' => $this->unlessPaywalled($item['content'] ?? null),
+                'publishedAt' => $this->isoDate($item['pubDate'] ?? $item['published_at'] ?? null),
+                'image_url' => $item['image_url'] ?? $item['media']['image_url'] ?? null,
                 'language' => is_array($item['language'] ?? null) ? null : ($item['language'] ?? null),
             ]);
         }
 
         return $saved;
+    }
+
+    /** Stores dates as UTC ISO 8601 so they sort correctly across sources. */
+    private function isoDate(?string $value): ?string
+    {
+        if (! $value) {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($value, 'UTC')->utc()->toIso8601ZuluString();
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /** Free plans return placeholder text such as "ONLY AVAILABLE IN PAID PLANS". */
+    private function unlessPaywalled(?string $text): ?string
+    {
+        return $text !== null && str_contains(strtoupper($text), 'AVAILABLE IN PAID PLANS') ? null : $text;
     }
 
     /** Saves the article unless one with the same title exists; returns 1 if saved. */
