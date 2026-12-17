@@ -35,6 +35,39 @@ class HomePageTest extends TestCase
         );
     }
 
+    public function test_sources_alternate_even_when_one_is_much_newer(): void
+    {
+        foreach (range(1, 4) as $i) {
+            $this->article('newsdata.io', "Data {$i}", sprintf('2026-12-16T1%d:00:00Z', $i));
+            $this->article('newsapi.org', "Api {$i}", sprintf('2026-12-15T0%d:00:00Z', $i));
+        }
+
+        $this->get('/')->assertInertia(fn (Assert $page) => $page
+            ->has('newest', 8)
+            ->where('newest.0.title', 'Data 4')
+            ->where('newest.1.title', 'Api 4')
+            ->where('newest.2.title', 'Data 3')
+            ->where('newest.3.title', 'Api 3')
+            ->where('newest.7.title', 'Api 1')
+        );
+    }
+
+    public function test_other_source_fills_in_when_one_runs_out(): void
+    {
+        foreach (range(1, 8) as $i) {
+            $this->article('newsdata.io', "Data {$i}", sprintf('2026-12-16T%02d:00:00Z', $i));
+        }
+        $this->article('newsapi.org', 'Only api story', '2026-12-15T00:00:00Z');
+
+        $this->get('/')->assertInertia(fn (Assert $page) => $page
+            ->has('newest', 9)
+            ->where('newest.0.title', 'Data 8')
+            ->where('newest.1.title', 'Only api story')
+            ->where('newest.2.title', 'Data 7')
+            ->where('newest.8.title', 'Data 1')
+        );
+    }
+
     public function test_newest_is_limited_to_ten(): void
     {
         foreach (range(1, 12) as $i) {

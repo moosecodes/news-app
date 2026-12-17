@@ -65,6 +65,8 @@ class FetchNewsTest extends TestCase
 
         $this->assertSame(2, NewsArticle::count());
         Http::assertSentCount(2);
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'newsdata.test')
+            && $request['category'] === 'top,business,technology,sports,health');
     }
 
     public function test_running_twice_does_not_duplicate_articles(): void

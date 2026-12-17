@@ -17,13 +17,7 @@ use Inertia\Inertia;
 */
 
 Route::get('/', function () {
-    // Newest stories from every source, by publish time (ISO 8601 strings sort
-    // chronologically); id breaks ties and orders articles without a date.
-    $newest = NewsArticle::query()
-        ->orderByDesc('publishedAt')
-        ->orderByDesc('id')
-        ->limit(10)
-        ->get();
+    $newest = NewsArticle::homepageMix(10);
 
     $trending = NewsArticle::query()->orderBy('favs', 'DESC')
         ->limit(3)

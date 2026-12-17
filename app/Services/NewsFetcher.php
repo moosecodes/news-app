@@ -73,7 +73,8 @@ class NewsFetcher
         $articles = Http::timeout(20)->get(config('services.newsdata.url'), [
             'apikey' => config('services.newsdata.key'),
             'country' => 'us',
-            'category' => 'sports,health',
+            // Five categories is the most the free plan allows in one request.
+            'category' => 'top,business,technology,sports,health',
             'language' => 'en',
         ])->throw()->json('results', []);
 
