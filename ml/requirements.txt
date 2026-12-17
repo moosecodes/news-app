@@ -1,0 +1,5 @@
+# Runtime dependencies of the ML service (the Docker image).
+fastapi==0.168.1
+uvicorn==0.58.0
+fastembed==0.10.0
+numpy==2.5.5

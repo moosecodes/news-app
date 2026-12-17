@@ -4,24 +4,39 @@ namespace App\Http\Controllers;
 
 use App\Models\NewsArticle;
 use App\Models\SearchQuery;
+use App\Services\MlClient;
+use App\Services\SemanticSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Throwable;
 
 class SearchNewsController extends Controller
 {
     private const MAX_RESULTS = 40;
 
     /**
-     * Search stored articles. Every word must appear in the headline,
-     * description or source name; newest matches first.
+     * Search stored articles by meaning (SemanticSearch), most relevant
+     * first. If the ML service is unavailable, fall back to keywords: every
+     * word must appear in the headline, description or source; newest first.
      */
-    public function search(Request $request): JsonResponse
+    public function search(Request $request, MlClient $ml, SemanticSearch $semantic): JsonResponse
     {
         $validated = $request->validate([
             'searchQuery' => ['required', 'string', 'min:2', 'max:100'],
         ]);
+
+        if ($ml->enabled()) {
+            try {
+                $results = $semantic->search($validated['searchQuery'], self::MAX_RESULTS);
+
+                return $this->respond($validated['searchQuery'], 'semantic', $results);
+            } catch (Throwable $e) {
+                Log::warning('Semantic search unavailable, using keywords', ['error' => $e->getMessage()]);
+            }
+        }
 
         $words = Str::of($validated['searchQuery'])
             ->squish()

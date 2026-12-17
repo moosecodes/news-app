@@ -8,6 +8,11 @@ const props = defineProps({
 })
 
 const title = computed(() => cleanTitle(props.article.title))
+const sources = computed(() => props.article.story_sources ?? 1)
+// Predicted categories say so in a tooltip.
+const categoryNote = computed(() => props.article.category_source === 'model'
+  ? `Topic predicted by our classifier (${Math.round((props.article.category_confidence ?? 0) * 100)}% confident)`
+  : null)
 const date = computed(() => formatDate(props.article.publishedAt))
 </script>
 
@@ -25,6 +30,16 @@ const date = computed(() => formatDate(props.article.publishedAt))
         :datetime="article.publishedAt"
         class="text-zinc-500"
       >{{ date }}</time>
+      <span
+        v-if="article.category"
+        class="rounded-full bg-zinc-100 px-2 py-0.5 capitalize text-zinc-600"
+        :title="categoryNote"
+      >{{ article.category }}</span>
+      <span
+        v-if="sources > 1"
+        class="text-zinc-500"
+        title="Outlets covering this story"
+      >&middot; {{ sources }} sources</span>
     </p>
     <h3
       class="mt-2 font-serif font-semibold tracking-tight text-zinc-900 decoration-brand-300 decoration-2 underline-offset-4 group-hover:underline"

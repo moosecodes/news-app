@@ -1,0 +1,83 @@
+# Cipher News ML
+
+The machine learning behind [news.moosecodes.net](https://news.moosecodes.net): semantic search, grouping
+articles into stories and topic classification.
+
+## How it fits together
+
+```
+ news:fetch (every 3h)        news:enrich (every 5 min)                      website
+ ─────────────────────        ─────────────────────────────────────          ──────────────────────
+ NewsAPI, NewsData.io,  ───▶  1. embed new articles      ──▶ ML service ──▶  hybrid search
+ BBC + NPR section RSS        2. group into stories           (this dir)      one card per story
+ (RSS/newsdata give           3. predict missing topics                       topic labels
+  topic labels)
+```
+
+- **ML service** (`newsml/api.py`): FastAPI in Docker, CPU only. Embeds text with
+  [`BAAI/bge-small-en-v1.5`](https://huggingface.co/BAAI/bge-small-en-v1.5) through fastembed (ONNX Runtime, 384
+  dimensions, about 200 MB RAM) and serves the topic classifier. Only reachable on the Docker network.
+- **Laravel** owns the data: vectors are stored in MySQL next to each article (`app/Services/ArticleEnricher.php`),
+  and similarity is computed in PHP (`app/Services/SemanticSearch.php`). At this scale (thousands of articles), a
+  vector database would add moving parts without making anything faster.
+- **Training and evaluation** run offline on a snapshot of production articles, and their reports are committed.
+
+## Results
+
+| Task | Method | Result | Report |
+|---|---|---|---|
+| Search | embedding cosine + 0.1 × keyword coverage | target article ranked first for 32/32 paraphrased queries; old keyword search found 5/32 | [search.md](reports/search.md) |
+| Story grouping | cosine ≥ 0.77 within 72 hours | precision 0.91, recall 0.67 on 115 labeled pairs | [stories.md](reports/stories.md) |
+| Topic classification | logistic regression on embeddings, 8 topics | macro F1 0.665 (TF-IDF baseline 0.513); 88% accurate at the 0.5 confidence cutoff | [topics.md](reports/topics.md) |
+
+Caveats, honestly: the evaluation sets are small and were labeled by an AI assistant (Claude) during development,
+with the sampling design recorded in `eval/story_pairs.meta.json`; review them before trusting the numbers. The
+topic model generalizes poorly to an outlet it has never seen (0.34 accuracy with all BBC articles held out), which
+is the main thing more data and more sources should improve.
+
+## Datasets
+
+- **Topic labels for free:** section RSS feeds (BBC Business, NPR Health, …) and newsdata.io categories label every
+  article they provide (`category_source = "source"`), about 350 per fetch. Only these are used for training;
+  predictions are stored as `category_source = "model"`.
+- **Search logs:** anonymous queries, shown results and clicks (`search_queries`, `search_clicks`), for future
+  click-based evaluation.
+- **Evaluation sets** in `eval/`: hand-written search queries (each describing an article without copying its
+  headline, plus off-topic queries that should return nothing) and labeled "same story?" pairs.
+
+Article text is not committed (it belongs to the publishers); evaluation files refer to articles by link.
+
+## Methodology notes
+
+- **No leakage between near-duplicates:** the same story from two feeds would inflate scores if one copy were in
+  training and the other in testing. Cross-validation groups articles by story first (`StratifiedGroupKFold`).
+- **Cross-source test:** the classifier labels articles from outlets it never trained on, so it is also tested with
+  one outlet held out entirely.
+- **Baselines:** majority class and TF-IDF + logistic regression. `train_topics.py` refuses to save a model that
+  does not beat TF-IDF.
+- **Precision over recall for stories:** merging two different stories hides one from the homepage, so the threshold
+  maximizes F0.5. Pairs were sampled by similarity stratum and weighted back to the population.
+- **Selective prediction:** low-confidence topics are left blank rather than shown wrong.
+- **Models are data, not code:** `models/topics.json` holds labels, weights and training metadata as plain JSON. No
+  pickles, and every retrain is a readable diff.
+
+## Working on it
+
+Everything runs in Docker; no local Python is needed.
+
+```bash
+# from the repository root
+ml/scripts/pull-data.sh <ssh-host>          # production snapshot -> ml/data/articles.jsonl
+
+cd ml
+docker run --rm -it -v "$PWD":/w -w /w -v news-ml-fastembed:/fe -e FASTEMBED_CACHE=/fe python:3.12-slim bash
+pip install -r requirements-dev.txt
+
+python -m pytest                            # unit tests (no model download)
+python scripts/evaluate_search.py           # -> reports/search.md
+python scripts/evaluate_stories.py          # -> reports/stories.md
+python scripts/train_topics.py              # -> models/topics.json + reports/topics.md
+```
+
+After retraining, commit `models/topics.json` and the report, release, then relabel old predictions on the server:
+`sail artisan news:enrich --reclassify`.

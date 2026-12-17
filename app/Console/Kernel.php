@@ -17,6 +17,12 @@ class Kernel extends ConsoleKernel
         $schedule->command('news:fetch')
             ->everyThreeHours()
             ->withoutOverlapping();
+
+        // Embed, group and categorize new articles (ML service). Frequent and
+        // cheap: it only processes articles that still need it.
+        $schedule->command('news:enrich')
+            ->everyFiveMinutes()
+            ->withoutOverlapping();
     }
 
     /**

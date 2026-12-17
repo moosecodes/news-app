@@ -1,0 +1,6 @@
+# Training, evaluation and tests (not needed in the service image).
+-r requirements.txt
+scikit-learn==1.10.0
+pytest==9.2.0
+httpx==0.29.0
+ruff==0.17.7

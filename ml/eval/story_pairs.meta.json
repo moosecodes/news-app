@@ -1,0 +1,7 @@
+{
+  "description": "Sampling design of story_pairs.jsonl, fixed at labeling time (2026-12-17, 417-article snapshot, bge-small-en-v1.5).",
+  "high_stratum": {"cosine_at_least": 0.78, "pairs_in_snapshot": 80, "labeled": 80},
+  "low_stratum": {"cosine_from": 0.70, "cosine_below": 0.78, "pairs_in_snapshot": 214, "labeled": 35},
+  "below_low": "pairs under 0.70 are assumed to be different stories",
+  "labeler": "Claude (AI assistant), judging from headlines; spot-check before relying on it"
+}

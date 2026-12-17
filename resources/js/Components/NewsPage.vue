@@ -36,6 +36,7 @@ const today = new Date().toLocaleDateString('en-US', {
 const query = ref('')
 const searching = ref(false)
 const searchId = ref(null)
+const searchMode = ref('keyword')
 
 const searchNews = async (searchQuery) => {
   query.value = searchQuery
@@ -46,6 +47,7 @@ const searchNews = async (searchQuery) => {
     const { data } = await axios.post('/api/search', { searchQuery })
     newsStore.searchResults = Array.isArray(data?.results) ? data.results : []
     searchId.value = data?.search_id ?? null
+    searchMode.value = data?.mode ?? 'keyword'
   } catch {
     newsStore.searchResults = []
   } finally {
@@ -107,6 +109,7 @@ const clear = () => {
         :results="newsStore.searchResults"
         :loading="searching"
         :search-id="searchId"
+        :mode="searchMode"
         @clear="clear"
       />
 

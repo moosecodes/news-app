@@ -1,0 +1,6 @@
+# Article snapshots pulled from production (scripts/pull-data.sh); not committed.
+data/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/

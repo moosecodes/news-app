@@ -8,6 +8,7 @@ defineProps({
   results: Array,
   loading: Boolean,
   searchId: { type: Number, default: null },
+  mode: { type: String, default: 'keyword' },
 })
 defineEmits(['clear'])
 </script>
@@ -37,7 +38,7 @@ defineEmits(['clear'])
     </p>
     <template v-else-if="results.length">
       <p class="mt-2 text-sm text-zinc-500">
-        {{ plural(results.length, 'article') }}, newest first
+        {{ plural(results.length, 'article') }}, {{ mode === 'semantic' ? 'most relevant first' : 'newest first' }}
       </p>
       <div class="mt-8 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
         <ArticleBase

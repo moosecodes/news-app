@@ -83,3 +83,36 @@ jobs:
       - run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
       - name: Build
         run: npm run build
+
+  ml:
+    name: ML tests and style
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ml
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: ml/requirements-dev.txt
+
+      - run: pip install -r requirements-dev.txt
+      - name: Lint (ruff)
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Tests (pytest)
+        run: python -m pytest -q
+      # The committed model must load and match the embedding size.
+      - name: Check the trained topic model
+        run: |
+          python -c "
+          from pathlib import Path
+          from newsml.topics import TopicModel
+          m = TopicModel.load(Path('models/topics.json'))
+          assert m.weights.shape == (len(m.labels), 384), m.weights.shape
+          print(m.version, m.labels)
+          "

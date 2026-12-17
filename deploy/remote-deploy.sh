@@ -26,6 +26,11 @@ build() {
     local ref="$1"
     log "Checking out $ref"
     git checkout --force --quiet "$ref" || return 1
+    if [ -f ml/Dockerfile ]; then
+        # Docker's layer cache makes this quick when ml/ has not changed.
+        log "Building the ML service image"
+        $SAIL build ml || return 1
+    fi
     log "Starting containers"
     $SAIL up -d || return 1
     log "Installing PHP dependencies"
@@ -65,6 +70,12 @@ if build "$TAG" \
     && finish \
     && healthy; then
     log "Deployed $TAG"
+    # The site works without the ML service (search falls back to keywords),
+    # so its state is reported but does not fail the deploy.
+    if [ -f ml/Dockerfile ]; then
+        $SAIL exec -T ml python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=60).read().decode())" \
+            || echo "!!! ML service is not healthy yet; check: sail logs ml" >&2
+    fi
     exit 0
 fi
 

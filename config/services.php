@@ -36,6 +36,21 @@ return [
         'key' => env('NEWSAPI_ORG_KEY'),
     ],
 
+    // Python ML service (ml/), reachable on the Docker network. Empty disables it.
+    'ml' => [
+        'url' => env('ML_URL', 'http://ml:8000'),
+        'timeout' => (int) env('ML_TIMEOUT', 30),
+        // Search waits for the query embedding; fall back to keywords quickly.
+        'search_timeout' => (int) env('ML_SEARCH_TIMEOUT', 3),
+        // Chosen in ml/reports/stories.md and ml/reports/search.md.
+        'story_threshold' => 0.77,
+        'story_window_hours' => 72,
+        'search_min_score' => 0.6,
+        'search_keyword_weight' => 0.1,
+        // Predicted categories below this confidence are not stored.
+        'category_min_confidence' => 0.5,
+    ],
+
     'newsdata' => [
         'url' => env('NEWSDATA_API_URL', 'https://newsdata.io/api/1/news'),
         'key' => env('NEWSDATA_API_KEY'),

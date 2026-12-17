@@ -29,6 +29,16 @@ services:
 #            - meilisearch
 #            - mailpit
 #            - selenium
+    # Embeddings and topic classification (ml/). Only reachable on the
+    # Docker network, as http://ml:8000.
+    ml:
+        build:
+            context: ./ml
+        image: news-app/ml
+        networks:
+            - sail
+        mem_limit: 768m
+        restart: unless-stopped
     mysql:
         image: 'mysql/mysql-server:8.0'
         ports:
