@@ -23,6 +23,7 @@
     },
     "globals": {
         "axios": "readonly",
-        "Ziggy": "readonly"
+        "Ziggy": "readonly",
+        "route": "readonly"
     }
 }

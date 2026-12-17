@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -57,4 +58,15 @@ class User extends Authenticatable
     protected $appends = [
         'profile_photo_url',
     ];
+
+    /**
+     * Articles this user saved to read later, most recently saved first.
+     */
+    public function savedArticles(): BelongsToMany
+    {
+        return $this->belongsToMany(NewsArticle::class, 'saved_articles')
+            ->withTimestamps()
+            ->orderByPivot('created_at', 'desc')
+            ->orderByPivot('id', 'desc');
+    }
 }

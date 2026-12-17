@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\LikeArticleController;
 use App\Http\Controllers\NewsController;
-use App\Http\Controllers\SaveArticleController;
 use App\Http\Controllers\SearchNewsController;
 use App\Http\Controllers\ViewedArticleController;
 use App\Http\Controllers\WeatherController;
@@ -37,8 +36,7 @@ Route::middleware('throttle:news-fetch')->group(function () {
 
 Route::middleware('throttle:article-actions')->group(function () {
     Route::put('/like', [LikeArticleController::class, 'like']);
-    Route::put('/save', [SaveArticleController::class, 'save']);
 
     Route::post('/viewed', [ViewedArticleController::class, 'viewed']);
-    Route::post('/search', [SearchNewsController::class, 'search']);  // primitive search component
+    Route::post('/search', [SearchNewsController::class, 'search']);
 });

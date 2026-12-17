@@ -31,6 +31,11 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         return array_merge(parent::share($request), [
+            // Ids of the articles the signed-in user saved, so every page can
+            // show the right bookmark state.
+            'savedIds' => fn () => $request->user()
+                ? $request->user()->savedArticles()->pluck('news_articles.id')
+                : [],
             'ziggy' => function () use ($request) {
                 return array_merge((new Ziggy)->toArray(), [
                     'location' => $request->url(),

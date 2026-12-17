@@ -1,7 +1,7 @@
 <script setup>
 import SectionHeading from '@/Components/SectionHeading.vue'
-import ArticleImage from '@/Components/Article/ArticleImage.vue'
-import { cleanTitle, plural } from '@/Components/utils'
+import ArticleBase from '@/Components/Article/ArticleBase.vue'
+import { plural } from '@/Components/utils'
 
 defineProps({
   query: String,
@@ -36,32 +36,22 @@ defineEmits(['clear'])
     </p>
     <template v-else-if="results.length">
       <p class="mt-2 text-sm text-zinc-500">
-        {{ plural(results.length, 'article') }}
+        {{ plural(results.length, 'article') }}, newest first
       </p>
-      <div class="mt-8 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
-        <a
-          v-for="(article, i) in results"
-          :key="i"
-          :href="article.link || article.url"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="group block"
-        >
-          <ArticleImage
-            :src="article.urlToImage || article.media || article.image_url"
-            :alt="article.title"
-          />
-          <p class="mt-4 font-serif text-lg font-semibold leading-snug text-zinc-900 decoration-brand-300 decoration-2 underline-offset-4 group-hover:underline line-clamp-3">
-            {{ cleanTitle(article.title) }}
-          </p>
-        </a>
+      <div class="mt-8 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+        <ArticleBase
+          v-for="article in results"
+          :key="article.id"
+          :article="article"
+          store-key="search"
+        />
       </div>
     </template>
     <p
       v-else
       class="mt-8 rounded-xl border border-dashed border-zinc-300 px-6 py-12 text-center text-sm text-zinc-500"
     >
-      No articles matched your search.
+      No stories matched &ldquo;{{ query }}&rdquo;. Try a different word, or check back after the next update.
     </p>
   </section>
 </template>

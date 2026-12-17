@@ -42,10 +42,7 @@ const searchNews = async (searchQuery) => {
   newsStore.searchResults = []
   try {
     const { data } = await axios.post('/api/search', { searchQuery })
-    newsStore.searchResults = [
-      ...(Array.isArray(data?.newsapi) ? data.newsapi : []),
-      ...(Array.isArray(data?.newsdataapi) ? data.newsdataapi : []),
-    ]
+    newsStore.searchResults = Array.isArray(data?.results) ? data.results : []
   } catch {
     newsStore.searchResults = []
   } finally {

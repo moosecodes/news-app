@@ -3,8 +3,10 @@ const likeArticle = async ({article_id, source}) => {
   return response.data
 }
 
-const saveArticle = async ({article_id, source}) => {
-  let response = await axios.put('/api/save', { article_id, source })
+// Saving is per user and needs the session, so it goes through web routes.
+const saveArticle = async (articleId, save) => {
+  const url = `/articles/${articleId}/save`
+  const response = save ? await axios.post(url) : await axios.delete(url)
   return response.data
 }
 

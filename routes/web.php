@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\SaveArticleController;
 use App\Models\NewsArticle;
 use Illuminate\Foundation\Application;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -38,7 +40,15 @@ Route::middleware([
     config('jetstream.auth_session'),
     'verified',
 ])->group(function () {
-    Route::get('/dashboard', function () {
-        return Inertia::render('Dashboard');
+    Route::get('/dashboard', function (Request $request) {
+        return Inertia::render('Dashboard', [
+            'savedArticles' => $request->user()->savedArticles()->limit(100)->get(),
+        ]);
     })->name('dashboard');
+
+    // Saving needs the session (web middleware), so these live here, not in api.php.
+    Route::middleware('throttle:article-actions')->group(function () {
+        Route::post('/articles/{article}/save', [SaveArticleController::class, 'save'])->name('articles.save');
+        Route::delete('/articles/{article}/save', [SaveArticleController::class, 'unsave'])->name('articles.unsave');
+    });
 });

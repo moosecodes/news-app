@@ -1,5 +1,7 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { router, usePage } from '@inertiajs/vue3'
+import { useNewsStore } from '@/stores/news'
 import LikeButton from '@/Components/Article/LikeButton.vue'
 import SaveButton from '@/Components/Article/SaveButton.vue'
 import { likeArticle, saveArticle, plural } from '@/Components/utils'
@@ -9,9 +11,15 @@ const props = defineProps({
   storeKey: String,
 })
 
+const page = usePage()
+const newsStore = useNewsStore()
+newsStore.initSaved(page.props.savedIds)
+
 const favs = ref(props.article.favs ?? 0)
 const saves = ref(props.article.saves ?? 0)
 const liked = ref(false)
+const saving = ref(false)
+const saved = computed(() => newsStore.isSaved(props.article.id))
 
 async function handleLike() {
   liked.value = true
@@ -23,9 +31,23 @@ async function handleLike() {
   }
 }
 
+const goToLogin = () => router.visit(route('login'))
+
 async function handleSave() {
-  const response = await saveArticle({ article_id: props.article.id, source: props.storeKey })
-  if (typeof response?.saves === 'number') saves.value = response.saves
+  if (!page.props.auth?.user) return goToLogin()
+
+  const save = !saved.value
+  saving.value = true
+  newsStore.setSaved(props.article.id, save)
+  try {
+    const response = await saveArticle(props.article.id, save)
+    if (typeof response?.saves === 'number') saves.value = response.saves
+  } catch (error) {
+    newsStore.setSaved(props.article.id, !save)
+    if (error.response?.status === 401) goToLogin()
+  } finally {
+    saving.value = false
+  }
 }
 </script>
 
@@ -38,6 +60,8 @@ async function handleSave() {
     />
     <SaveButton
       :count="saves"
+      :active="saved"
+      :busy="saving"
       @saved="handleSave"
     />
     <span
