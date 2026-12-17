@@ -44,7 +44,8 @@ async function handleSave() {
     if (typeof response?.saves === 'number') saves.value = response.saves
   } catch (error) {
     newsStore.setSaved(props.article.id, !save)
-    if (error.response?.status === 401) goToLogin()
+    // 401: not logged in; 419: session (and its CSRF token) expired.
+    if ([401, 419].includes(error.response?.status)) goToLogin()
   } finally {
     saving.value = false
   }
