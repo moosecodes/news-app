@@ -55,7 +55,7 @@ return [
     'openai' => [
         'key' => env('OPENAI_API_KEY'),
         'url' => env('OPENAI_URL', 'https://api.openai.com/v1'),
-        'model' => env('OPENAI_MODEL', 'gpt-5-mini'),
+        'model' => env('OPENAI_MODEL', 'gpt-6-luna'),
         // For reasoning models; set OPENAI_REASONING_EFFORT= (empty) for models without reasoning.
         'reasoning_effort' => env('OPENAI_REASONING_EFFORT', 'low'),
         // Cost guard: at most this many story summaries per day.
