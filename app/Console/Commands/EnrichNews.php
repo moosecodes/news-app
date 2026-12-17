@@ -12,7 +12,8 @@ class EnrichNews extends Command
 {
     protected $signature = 'news:enrich
         {--limit=500 : Most articles to embed and classify in one run}
-        {--reclassify : Forget earlier predicted categories (after training a new topic model)}';
+        {--reclassify : Forget earlier predicted categories (after training a new topic model)}
+        {--regroup : Rebuild all stories (after changing the story threshold)}';
 
     protected $description = 'Embed new articles, group them into stories and predict categories';
 
@@ -35,6 +36,10 @@ class EnrichNews extends Command
 
             $limit = (int) $this->option('limit');
             $this->info('Embedded: '.$enricher->embedPending($limit));
+            if ($this->option('regroup')) {
+                [$changed, $deleted] = $enricher->regroupStories();
+                $this->info("Regrouped: {$changed} stories changed, {$deleted} AI summaries deleted (news:digest rewrites them)");
+            }
             $this->info('Joined an existing story: '.$enricher->assignStories());
             $this->info('Categorized: '.$enricher->classifyPending($limit));
         } catch (Throwable $e) {

@@ -42,8 +42,12 @@ return [
         'timeout' => (int) env('ML_TIMEOUT', 30),
         // Search waits for the query embedding; fall back to keywords quickly.
         'search_timeout' => (int) env('ML_SEARCH_TIMEOUT', 3),
-        // Chosen in ml/reports/stories.md and ml/reports/search.md.
-        'story_threshold' => 0.77,
+        // Chosen in ml/reports/stories.md and ml/reports/search.md. Stories use
+        // 0.80 rather than the best-F0.5 0.77: same-topic but different events
+        // (e.g. two IPL auction signings) scored 0.75-0.78, and a summary that
+        // mixes events is worse than two separate cards. Precision 0.93,
+        // recall 0.45. After changing it, run: news:enrich --regroup
+        'story_threshold' => 0.80,
         'story_window_hours' => 72,
         'search_min_score' => 0.6,
         'search_keyword_weight' => 0.1,

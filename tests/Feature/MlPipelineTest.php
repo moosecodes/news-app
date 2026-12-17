@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\NewsArticle;
+use App\Models\StorySummary;
 use App\Support\Vector;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -123,6 +124,41 @@ class MlPipelineTest extends TestCase
 
         // A second run has nothing left to do.
         $this->artisan('news:enrich')->expectsOutput('Embedded: 0')->assertSuccessful();
+    }
+
+    public function test_regroup_rebuilds_stories_and_drops_only_changed_summaries(): void
+    {
+        $this->vectors = [
+            'Joon signs' => $this->unit(1, 0, 0),
+            'Baker signs' => $this->unit(0.78, 0.626, 0),   // 0.78 to Joon: a different event
+            'Fed raises' => $this->unit(0, 0, 1),
+            'Fed hikes' => $this->unit(0, 0.02, 1),          // ~1.0 to Fed raises: same event
+        ];
+        $this->fakeMl();
+        config(['services.ml.story_threshold' => 0.77]);
+        $joon = $this->article('Joon signs');
+        $baker = $this->article('Baker signs', ['source_id' => 'BBC']);
+        $fed = $this->article('Fed raises');
+        $fed2 = $this->article('Fed hikes', ['source_id' => 'NPR']);
+        $this->artisan('news:enrich')->expectsOutput('Joined an existing story: 2')->assertSuccessful();
+        $this->assertSame($joon->id, $baker->fresh()->story_id);
+
+        foreach ([$joon->id, $fed->id] as $storyId) {
+            StorySummary::create(['story_id' => $storyId, 'summary' => 'S', 'source_count' => 2, 'article_ids' => [], 'model' => 'm']);
+        }
+
+        config(['services.ml.story_threshold' => 0.80]);
+        $this->artisan('news:enrich --regroup')
+            ->expectsOutput('Regrouped: 2 stories changed, 1 AI summaries deleted (news:digest rewrites them)')
+            ->expectsOutput('Joined an existing story: 0')
+            ->assertSuccessful();
+
+        $this->assertSame($joon->id, $joon->fresh()->story_id);
+        $this->assertSame($baker->id, $baker->fresh()->story_id);
+        $this->assertSame($fed->id, $fed2->fresh()->story_id);
+        // The mixed story's summary is gone; the unchanged story keeps its own.
+        $this->assertNull(StorySummary::find($joon->id));
+        $this->assertNotNull(StorySummary::find($fed->id));
     }
 
     public function test_enrich_predicts_categories_only_for_unlabeled_articles(): void

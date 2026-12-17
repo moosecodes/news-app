@@ -30,8 +30,13 @@ articles into stories, topic classification, recommendations, and AI summaries w
 | Task | Method | Result | Report |
 |---|---|---|---|
 | Search | embedding cosine + 0.1 × keyword coverage | target article ranked first for 32/32 paraphrased queries; old keyword search found 5/32 | [search.md](reports/search.md) |
-| Story grouping | cosine ≥ 0.77 within 72 hours | precision 0.91, recall 0.67 on 115 labeled pairs | [stories.md](reports/stories.md) |
+| Story grouping | cosine ≥ 0.80 within 72 hours | precision 0.93, recall 0.45 on 115 labeled pairs (raised from the best-F0.5 0.77, see below) | [stories.md](reports/stories.md) |
 | Topic classification | logistic regression on embeddings, 8 topics | macro F1 0.665 (TF-IDF baseline 0.513); 88% accurate at the 0.5 confidence cutoff | [topics.md](reports/topics.md) |
+
+Story threshold: the evaluation picks 0.77 (best F0.5), but production uses 0.80. In production, separate events on
+the same topic (two IPL auction signings, 0.779) were grouped at 0.77, and an AI summary then mixed them. A missed
+grouping only shows two cards, so precision matters more. Precision levels off around 0.92-0.93 from 0.78 up, so
+0.80 keeps a margin without losing more recall than needed. After changing it, run `news:enrich --regroup`.
 
 Caveats, honestly: the evaluation sets are small and were labeled by an AI assistant (Claude) during development,
 with the sampling design recorded in `eval/story_pairs.meta.json`; review them before trusting the numbers. The

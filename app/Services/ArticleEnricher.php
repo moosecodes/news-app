@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Models\NewsArticle;
+use App\Models\StorySummary;
 use App\Support\Vector;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The ML pipeline run after each fetch (news:enrich): embed new articles,
@@ -97,6 +99,38 @@ class ArticleEnricher
         }
 
         return $joined;
+    }
+
+    /**
+     * Rebuilds every story with the current threshold, in one transaction,
+     * and deletes the AI summaries of stories whose articles changed (they
+     * are rewritten by news:digest). Returns [stories changed, summaries deleted].
+     *
+     * @return array{0: int, 1: int}
+     */
+    public function regroupStories(): array
+    {
+        return DB::transaction(function () {
+            $before = $this->storyMembers();
+            NewsArticle::whereNotNull('story_id')->update(['story_id' => null]);
+            $this->assignStories();
+            $after = $this->storyMembers();
+
+            $changed = collect($before + $after)->keys()
+                ->filter(fn ($id) => ($before[$id] ?? null) !== ($after[$id] ?? null));
+            $deleted = StorySummary::whereIn('story_id', $changed)->delete();
+
+            return [$changed->count(), $deleted];
+        });
+    }
+
+    /** @return array<int, string> story_id => its article ids, sorted */
+    private function storyMembers(): array
+    {
+        return NewsArticle::whereNotNull('story_id')->orderBy('id')->get(['id', 'story_id'])
+            ->groupBy('story_id')
+            ->map(fn ($articles) => $articles->pluck('id')->implode(','))
+            ->all();
     }
 
     /**
