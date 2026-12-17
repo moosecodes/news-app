@@ -12,7 +12,10 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // $schedule->command('inspire')->hourly();
+        // Refresh the homepage headlines every 12 hours (app timezone).
+        $schedule->command('news:fetch')
+            ->twiceDaily(6, 18)
+            ->withoutOverlapping();
     }
 
     /**

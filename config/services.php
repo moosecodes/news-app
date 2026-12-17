@@ -31,4 +31,14 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'newsapi' => [
+        'url' => env('NEWSAPI_ORG_URL', 'https://newsapi.org/v2/top-headlines'),
+        'key' => env('NEWSAPI_ORG_KEY'),
+    ],
+
+    'newsdata' => [
+        'url' => env('NEWSDATA_API_URL', 'https://newsdata.io/api/1/news'),
+        'key' => env('NEWSDATA_API_KEY'),
+    ],
+
 ];

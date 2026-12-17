@@ -14,3 +14,21 @@ services:
         ports: !reset []
     redis:
         ports: !reset []
+
+    # Runs Laravel's scheduler (app/Console/Kernel.php), e.g. news:fetch every
+    # 12 hours. Same image and code as the app; each minute it starts a fresh
+    # schedule:run, so deploys are picked up without restarting it.
+    scheduler:
+        image: sail-8.2/app
+        command: ['php', '/var/www/html/artisan', 'schedule:work']
+        environment:
+            WWWUSER: '${WWWUSER}'
+            LARAVEL_SAIL: 1
+        volumes:
+            - '.:/var/www/html'
+        networks:
+            - sail
+        depends_on:
+            - mysql
+            - redis
+        restart: unless-stopped
