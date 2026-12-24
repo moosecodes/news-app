@@ -1,0 +1,39 @@
+# Build context for deploy/app.Dockerfile (the production app image).
+# Never send secrets or local state into an image.
+.env
+.env.*
+news.env
+auth.json
+.git
+.github
+.idea
+.vscode
+.fleet
+.DS_Store
+
+# Installed and built inside the image
+vendor
+node_modules
+public/build
+public/hot
+public/storage
+bootstrap/ssr
+bootstrap/cache/*.php
+
+# Local state
+storage/logs/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/framework/testing
+storage/app/public/*
+storage/*.key
+.phpunit.cache
+.phpunit.result.cache
+
+# Not part of the app image
+ml
+tests
+docs
+deploy
+!deploy/php.ini
