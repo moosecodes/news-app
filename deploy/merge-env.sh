@@ -132,9 +132,19 @@ APP_PORT="$(grep -E '^APP_PORT=' .env | cut -d= -f2 || true)"
 APP_PORT="${APP_PORT:-8130}"
 
 apply() {
-    # Config is never cached in production, so Laravel reads .env on each
-    # run; `up -d` recreates containers whose compose settings changed.
-    $SAIL up -d && $SAIL artisan optimize:clear && $SAIL artisan queue:restart
+    # The containers get .env when they're created, so `up -d` recreates the
+    # ones whose settings changed.
+    if [ -s .deployed-release ]; then
+        # The image-based setup (deploy/remote-deploy.sh): restart the live release.
+        NEWS_RELEASE="$(cat .deployed-release)" \
+            docker compose --project-directory . -f deploy/compose.production.yaml up -d </dev/null &&
+            NEWS_RELEASE="$(cat .deployed-release)" \
+                docker compose --project-directory . -f deploy/compose.production.yaml \
+                exec -T app php artisan cache:clear </dev/null
+    else
+        # The older Sail setup.
+        $SAIL up -d && $SAIL artisan optimize:clear && $SAIL artisan queue:restart
+    fi
 }
 
 healthy() {

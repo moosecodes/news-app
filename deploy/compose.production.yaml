@@ -1,0 +1,118 @@
+# Production stack for news.moosecodes.net, started by deploy/remote-deploy.sh:
+#
+#   NEWS_RELEASE=v1.2.3 docker compose --project-directory /opt/news-app \
+#     -f deploy/compose.production.yaml up -d
+#
+# The app and ML images are built by GitHub Actions (.github/workflows/deploy.yml)
+# and pulled from ghcr.io; nothing is built on the server. Settings come from
+# /opt/news-app/.env (deploy/push-env.sh), which is never in an image.
+#
+# The project is still called news-app and the volumes keep their Sail names,
+# so the database and Redis data carry over from the Sail setup.
+name: news-app
+
+x-app: &app
+    image: ${NEWS_REGISTRY:-ghcr.io/moosecodes}/news-app:${NEWS_RELEASE:?set NEWS_RELEASE to the release tag}
+    env_file: .env
+    volumes:
+        # Logs, file cache and compiled views, shared by the web app and the scheduler.
+        - storage:/app/storage
+    networks:
+        - sail
+    depends_on:
+        mysql:
+            condition: service_healthy
+        redis:
+            condition: service_healthy
+    cap_drop:
+        - ALL
+    security_opt:
+        - no-new-privileges:true
+    restart: unless-stopped
+    logging:
+        driver: json-file
+        options:
+            max-size: '10m'
+            max-file: '3'
+
+services:
+    # The web app: FrankenPHP on 8080, reachable only from the server itself,
+    # where the edge Caddy forwards news.moosecodes.net to it.
+    app:
+        <<: *app
+        ports:
+            - '127.0.0.1:${APP_PORT:-8130}:8080'
+        mem_limit: 512m
+
+    # Laravel's scheduler (app/Console/Kernel.php): news:fetch, news:enrich, news:digest.
+    scheduler:
+        <<: *app
+        command: ['php', 'artisan', 'schedule:work']
+        healthcheck:
+            disable: true
+        mem_limit: 256m
+
+    # Embeddings and topic classification (ml/), only reachable as http://ml:8000.
+    ml:
+        image: ${NEWS_REGISTRY:-ghcr.io/moosecodes}/news-app-ml:${NEWS_RELEASE:?set NEWS_RELEASE to the release tag}
+        networks:
+            - sail
+        mem_limit: 768m
+        cap_drop:
+            - ALL
+        security_opt:
+            - no-new-privileges:true
+        restart: unless-stopped
+        logging:
+            driver: json-file
+            options:
+                max-size: '10m'
+                max-file: '3'
+
+    # Same image as the Sail setup, so the data directory needs no upgrade.
+    mysql:
+        image: 'mysql/mysql-server:8.0'
+        environment:
+            MYSQL_ROOT_PASSWORD: '${DB_PASSWORD}'
+            MYSQL_ROOT_HOST: '%'
+            MYSQL_DATABASE: '${DB_DATABASE}'
+            MYSQL_USER: '${DB_USERNAME}'
+            MYSQL_PASSWORD: '${DB_PASSWORD}'
+        volumes:
+            - 'sail-mysql:/var/lib/mysql'
+        networks:
+            - sail
+        healthcheck:
+            test: ['CMD-SHELL', 'mysqladmin ping --silent -uroot -p"$$MYSQL_ROOT_PASSWORD"']
+            interval: 10s
+            timeout: 5s
+            retries: 12
+            start_period: 30s
+        restart: unless-stopped
+
+    redis:
+        image: 'redis:alpine'
+        volumes:
+            - 'sail-redis:/data'
+        networks:
+            - sail
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 10s
+            timeout: 5s
+            retries: 6
+        restart: unless-stopped
+
+# Defined exactly as in docker-compose.yml (Sail), so switching between the two
+# setups never has to recreate the network under running containers.
+networks:
+    sail:
+        driver: bridge
+
+volumes:
+    sail-mysql:
+        driver: local
+    sail-redis:
+        driver: local
+    storage:
+        driver: local

@@ -184,8 +184,9 @@ return [
 
         /*
          * Package Service Providers...
+         * (Debugbar is a dev dependency: package discovery loads it in
+         * development, and production images don't install it.)
          */
-        Barryvdh\Debugbar\ServiceProvider::class,
 
         /*
          * Application Service Providers...

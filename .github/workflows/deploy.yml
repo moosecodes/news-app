@@ -3,9 +3,10 @@ name: Deploy
 # Release by pushing a version tag that points at a commit on main:
 #   git tag -a v1.2.3 -m "what changed" && git push origin v1.2.3
 #
-# Pipeline: CI checks -> tag must be on main -> deploy over SSH (with
+# Pipeline: CI checks -> tag must be on main -> build the app and ML images
+# here and push them to ghcr.io -> the server pulls them and starts them (with
 # automatic rollback, see deploy/remote-deploy.sh) -> public smoke test ->
-# GitHub release with generated notes.
+# GitHub release with generated notes. Nothing is built on the server.
 on:
   push:
     tags:
@@ -18,6 +19,9 @@ concurrency:
 
 permissions:
   contents: read
+
+env:
+  REGISTRY: ghcr.io/moosecodes
 
 jobs:
   ci:
@@ -39,10 +43,49 @@ jobs:
             exit 1
           fi
 
-  deploy:
-    name: Deploy to production
+  images:
+    name: Build and push the images
     needs: [ci, check-tag]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io/moosecodes
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: App image (web app and scheduler)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/app.Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/news-app:${{ github.ref_name }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=app
+          cache-to: type=gha,mode=max,scope=app
+      - name: ML image
+        uses: docker/build-push-action@v6
+        with:
+          context: ml
+          push: true
+          tags: ${{ env.REGISTRY }}/news-app-ml:${{ github.ref_name }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=ml
+          cache-to: type=gha,mode=max,scope=ml
+
+  deploy:
+    name: Deploy to production
+    needs: [images]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read # the server pulls the images with this job's token
     environment:
       name: production
       url: https://news.moosecodes.net
@@ -74,15 +117,20 @@ jobs:
           fi
           bash deploy/ship-env.sh
 
+      # The server pulls the images with this job's short-lived token. It goes
+      # in on stdin ahead of the script, never on a command line, and the
+      # script deletes the Docker config it was used from.
       - name: Deploy ${{ github.ref_name }}
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/news-app' }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
-            "$DEPLOY_USER@$DEPLOY_HOST" \
-            "DEPLOY_PATH='$DEPLOY_PATH' bash -s -- '$GITHUB_REF_NAME'" < deploy/remote-deploy.sh
+          { printf 'GHCR_USER=%q\nGHCR_TOKEN=%q\n' "$GITHUB_ACTOR" "$GHCR_TOKEN"; cat deploy/remote-deploy.sh; } |
+            ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
+              "$DEPLOY_USER@$DEPLOY_HOST" \
+              "DEPLOY_PATH='$DEPLOY_PATH' NEWS_REGISTRY='$REGISTRY' bash -s -- '$GITHUB_REF_NAME'"
 
       - name: Smoke test public site
         run: |
