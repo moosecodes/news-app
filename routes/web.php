@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\SaveArticleController;
 use App\Models\Briefing;
 use App\Models\NewsArticle;
@@ -55,4 +56,19 @@ Route::middleware([
         Route::post('/articles/{article}/save', [SaveArticleController::class, 'save'])->name('articles.save');
         Route::delete('/articles/{article}/save', [SaveArticleController::class, 'unsave'])->name('articles.unsave');
     });
+});
+
+// Analytics and system status. Everyone not in ADMIN_EMAILS gets a 404.
+Route::middleware([
+    'auth:sanctum',
+    config('jetstream.auth_session'),
+    'verified',
+    'admin',
+])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', [AdminController::class, 'overview'])->name('overview');
+    Route::get('/heatmap', [AdminController::class, 'heatmap'])->name('heatmap');
+    Route::get('/heatmap/cells', [AdminController::class, 'heatmapCells'])->name('heatmap.cells');
+    Route::get('/system', [AdminController::class, 'system'])->name('system');
+    Route::get('/insights', [AdminController::class, 'insights'])->name('insights');
+    Route::post('/insights', [AdminController::class, 'generateInsights'])->name('insights.generate');
 });

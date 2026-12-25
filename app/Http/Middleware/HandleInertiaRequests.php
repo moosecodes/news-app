@@ -36,6 +36,8 @@ class HandleInertiaRequests extends Middleware
             'savedIds' => fn () => $request->user()
                 ? $request->user()->savedArticles()->pluck('news_articles.id')
                 : [],
+            // Shows the Admin link in the navigation.
+            'isAdmin' => fn () => EnsureUserIsAdmin::allows($request->user()),
             'ziggy' => function () use ($request) {
                 return array_merge((new Ziggy)->toArray(), [
                     'location' => $request->url(),

@@ -17,6 +17,9 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // The release tag the server runs (set by deploy/compose.production.yaml).
+    'release' => env('NEWS_RELEASE'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

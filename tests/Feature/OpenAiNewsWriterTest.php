@@ -47,7 +47,7 @@ class OpenAiNewsWriterTest extends TestCase
     {
         Http::fake(['openai.test/*' => Http::response($this->answer(['summary' => '  Rates rise.  ']))]);
 
-        $summary = (new OpenAiNewsWriter)->summarizeStory([
+        $summary = app(OpenAiNewsWriter::class)->summarizeStory([
             ['source' => 'bbc', 'title' => 'Rates rise', 'description' => 'The bank raised rates.'],
             ['source' => 'npr', 'title' => 'Bank lifts rates', 'description' => null],
         ]);
@@ -74,7 +74,7 @@ class OpenAiNewsWriterTest extends TestCase
         config(['services.openai.reasoning_effort' => '']);
         Http::fake(['openai.test/*' => Http::response($this->answer(['summary' => 'S']))]);
 
-        (new OpenAiNewsWriter)->summarizeStory([['source' => 'bbc', 'title' => 'T', 'description' => 'D']]);
+        app(OpenAiNewsWriter::class)->summarizeStory([['source' => 'bbc', 'title' => 'T', 'description' => 'D']]);
 
         Http::assertSent(fn (Request $request) => ! array_key_exists('reasoning_effort', $request->data()));
     }
@@ -86,7 +86,7 @@ class OpenAiNewsWriterTest extends TestCase
             'items' => [['story_id' => 7, 'text' => 'Rates rise.']],
         ]))]);
 
-        $briefing = (new OpenAiNewsWriter)->briefing(
+        $briefing = app(OpenAiNewsWriter::class)->briefing(
             [['story_id' => 7, 'sources' => 3, 'title' => 'Rates rise', 'description' => 'D']],
             'morning',
         );
@@ -101,7 +101,7 @@ class OpenAiNewsWriterTest extends TestCase
         Http::fakeSequence('openai.test/*')
             ->push($this->answer([], refusal: 'I cannot help with that.'))
             ->push($this->answer(['summary' => 'Half'], finish: 'length'));
-        $writer = new OpenAiNewsWriter;
+        $writer = app(OpenAiNewsWriter::class);
         $coverage = [['source' => 'bbc', 'title' => 'T', 'description' => 'D']];
 
         try {
@@ -120,7 +120,7 @@ class OpenAiNewsWriterTest extends TestCase
         Http::fake(['openai.test/*' => Http::response(['error' => ['message' => 'bad key']], 401)]);
 
         try {
-            (new OpenAiNewsWriter)->summarizeStory([['source' => 'bbc', 'title' => 'T', 'description' => 'D']]);
+            app(OpenAiNewsWriter::class)->summarizeStory([['source' => 'bbc', 'title' => 'T', 'description' => 'D']]);
             $this->fail('Expected a request error');
         } catch (RequestException $e) {
             $this->assertSame(401, $e->response->status());

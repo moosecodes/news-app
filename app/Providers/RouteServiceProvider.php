@@ -50,6 +50,11 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(20)->by($request->user()?->id ?: $request->ip());
         });
 
+        // Tracker batches: a page sends about 6 a minute while it is open.
+        RateLimiter::for('tracking', function (Request $request) {
+            return Limit::perMinute(120)->by($request->ip());
+        });
+
         // Fetching hits the paid news APIs, so this limit is shared by everyone.
         RateLimiter::for('news-fetch', function () {
             return Limit::perHour(2)->by('news-fetch');
