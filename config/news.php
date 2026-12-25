@@ -75,4 +75,11 @@ return [
         ],
     ],
 
+    // /health/news (checked hourly by .github/workflows/news-health.yml) says
+    // "stale" when a source has had no new article for this long. news:fetch
+    // runs every 3 hours, so 12 hours means about four failed runs in a row.
+    'health' => [
+        'stale_hours' => (int) env('NEWS_STALE_HOURS', 12),
+    ],
+
 ];

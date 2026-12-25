@@ -1,0 +1,97 @@
+name: News fetch alert
+
+# Checks https://news.moosecodes.net/health/news every hour, from outside the
+# server, so it still works when the scheduler itself has stopped. When a source
+# has had no new article for NEWS_STALE_HOURS (12) or the site doesn't answer, it
+# opens one issue labeled news-fetch-alert, which notifies the repo owner by
+# email. When fetching works again it comments and closes that issue.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: news-health
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    name: Check the news fetch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      URL: https://news.moosecodes.net/health/news
+      LABEL: news-fetch-alert
+    steps:
+      - name: Read /health/news
+        id: health
+        run: |
+          set -euo pipefail
+          if body=$(curl -fsS --retry 3 --retry-delay 30 --retry-all-errors --max-time 20 "$URL"); then
+            status=$(jq -r '.status' <<<"$body")
+            table=$(jq -r '.sources[] | "| \(.source) | \(.newest_article_at // "never") | \(if .hours_ago == null then "–" else "\(.hours_ago) h" end) | \(if .ok then "OK" else "**stale**" end) |"' <<<"$body")
+          else
+            status=unreachable
+            table="| (site did not answer) | | | |"
+          fi
+          echo "Status: $status"
+          echo "$table"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          { echo 'table<<EOF'; echo "$table"; echo 'EOF'; } >> "$GITHUB_OUTPUT"
+
+      - name: Open or close the alert issue
+        env:
+          STATUS: ${{ steps.health.outputs.status }}
+          TABLE: ${{ steps.health.outputs.table }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          open=$(gh issue list --label "$LABEL" --state open --json number -q '.[0].number // empty')
+
+          if [ "$STATUS" = "ok" ]; then
+            if [ -n "$open" ]; then
+              gh issue comment "$open" --body "Fetching works again: every source has new articles. Closing. ([check]($RUN_URL))"
+              gh issue close "$open"
+              echo "Recovered: closed #$open"
+            else
+              echo "All sources are fresh."
+            fi
+            exit 0
+          fi
+
+          if [ -n "$open" ]; then
+            echo "Still failing; issue #$open is already open."
+            exit 0
+          fi
+
+          if [ "$STATUS" = "unreachable" ]; then
+            title="News site is not answering"
+            what="https://news.moosecodes.net/health/news did not answer after several tries, so the site may be down."
+          else
+            title="News fetch has stopped"
+            what="At least one source has had no new article for 12 hours or more. news:fetch runs every 3 hours, so several runs in a row have failed."
+          fi
+
+          gh label create "$LABEL" --color d73a4a --description "Raised by the News fetch alert workflow" 2>/dev/null || true
+          gh issue create --label "$LABEL" --title "$title" --body "@$OWNER $what
+
+          | Source | Newest article | Age | |
+          |---|---|---|---|
+          $TABLE
+
+          **Where to look**
+          - Admin → System on the site: sources, scheduler errors, recent log lines.
+          - On the server: \`cd /opt/news-app && NEWS_RELEASE=\$(cat .deployed-release) docker compose --env-file .env -f deploy/compose.production.yaml logs --since 12h scheduler\`
+          - Run a fetch by hand: same command prefix, then \`exec app php artisan news:fetch\` (prints new articles per source, or the error).
+
+          This issue closes itself when fetching works again. ([check]($RUN_URL))"
+          echo "Opened an alert issue."
+          # Fail this run too, so it also shows in the Actions tab.
+          exit 1

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\NewsHealthController;
 use App\Http\Controllers\SaveArticleController;
 use App\Models\Briefing;
 use App\Models\NewsArticle;
@@ -39,6 +40,9 @@ Route::get('/', function (Request $request, Recommender $recommender) {
         'forYou' => $forYou,
     ]);
 });
+
+// Whether the news fetch is working; checked hourly by .github/workflows/news-health.yml.
+Route::get('/health/news', NewsHealthController::class)->middleware('throttle:api')->name('health.news');
 
 Route::middleware([
     'auth:sanctum',
