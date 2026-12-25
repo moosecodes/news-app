@@ -7,6 +7,7 @@ import Dropdown from '@/Inertia/Dropdown.vue';
 import DropdownLink from '@/Inertia/DropdownLink.vue';
 import NavLink from '@/Inertia/NavLink.vue';
 import ResponsiveNavLink from '@/Inertia/ResponsiveNavLink.vue';
+import ConsentBanner from '@/Components/ConsentBanner.vue';
 
 defineProps({
   title: String,
@@ -50,6 +51,9 @@ const logout = () => {
                             <div class="hidden space-x-8 sm:-my-px sm:ml-10 sm:flex">
                                 <NavLink :href="route('dashboard')" :active="route().current('dashboard')">
                                     Dashboard
+                                </NavLink>
+                                <NavLink v-if="$page.props.isAdmin" :href="route('admin.overview')" :active="route().current('admin.*')">
+                                    Admin
                                 </NavLink>
                             </div>
                         </div>
@@ -194,6 +198,9 @@ const logout = () => {
                         <ResponsiveNavLink :href="route('dashboard')" :active="route().current('dashboard')">
                             Dashboard
                         </ResponsiveNavLink>
+                        <ResponsiveNavLink v-if="$page.props.isAdmin" :href="route('admin.overview')" :active="route().current('admin.*')">
+                            Admin
+                        </ResponsiveNavLink>
                     </div>
 
                     <!-- Responsive Settings Options -->
@@ -283,5 +290,7 @@ const logout = () => {
                 <slot />
             </main>
         </div>
+
+        <ConsentBanner />
     </div>
 </template>

@@ -55,11 +55,13 @@ async function handleSave() {
 <template>
   <div class="mt-4 flex items-center gap-1 -ml-2.5">
     <LikeButton
+      data-track="like"
       :count="favs"
       :active="liked"
       @liked="handleLike"
     />
     <SaveButton
+      data-track="save"
       :count="saves"
       :active="saved"
       :busy="saving"

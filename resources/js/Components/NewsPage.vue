@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import { useNewsStore } from '@/stores/news'
 import ApplicationLogo from '@/Inertia/ApplicationLogo.vue'
@@ -11,6 +11,8 @@ import BriefingPanel from '@/Components/BriefingPanel.vue'
 import WeatherWidget from '@/Components/Weather/WeatherWidget.vue'
 import SearchPrimitive from '@/Components/Search/SearchPrimitive.vue'
 import SearchResults from '@/Components/Search/SearchResults.vue'
+import ConsentBanner from '@/Components/ConsentBanner.vue'
+import { resetConsent, trackingBlocked } from '@/tracking/tracker'
 
 const props = defineProps({
   newest: Array,
@@ -58,6 +60,13 @@ const searchNews = async (searchQuery) => {
     searching.value = false
   }
 }
+
+// "Privacy settings" reopens the consent banner; hidden when the browser
+// already says not to track (nothing is recorded then).
+const canChangeConsent = ref(false)
+onMounted(() => {
+  canChangeConsent.value = !trackingBlocked()
+})
 
 const clear = () => {
   newsStore.searchResults = []
@@ -167,7 +176,17 @@ const clear = () => {
       <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm text-zinc-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
         <ApplicationLogo class="scale-90 origin-left" />
         <p>Headlines from NewsAPI, NewsData.io, BBC News, NPR and specialist AI and crypto outlets. Stories open on the publisher's site.</p>
+        <button
+          v-if="canChangeConsent"
+          type="button"
+          class="shrink-0 text-left underline-offset-2 hover:text-zinc-900 hover:underline"
+          @click="resetConsent"
+        >
+          Privacy settings
+        </button>
       </div>
     </footer>
+
+    <ConsentBanner />
   </div>
 </template>

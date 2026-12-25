@@ -19,6 +19,7 @@ const handleView = () => {
 <template>
   <a
     :href="link"
+    :data-article-id="articleId"
     target="_blank"
     rel="noopener noreferrer"
     class="group block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-4"

@@ -32,6 +32,9 @@ class Kernel extends ConsoleKernel
         $schedule->command('news:digest --briefing')
             ->twiceDaily(7, 17)
             ->withoutOverlapping();
+
+        // Delete analytics counters past analytics.retention_days.
+        $schedule->command('analytics:prune')->dailyAt('03:30');
     }
 
     /**

@@ -3,9 +3,11 @@
 use App\Http\Controllers\LikeArticleController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\SearchNewsController;
+use App\Http\Controllers\TrackController;
 use App\Http\Controllers\ViewedArticleController;
 use App\Http\Controllers\WeatherController;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -41,3 +43,9 @@ Route::middleware('throttle:article-actions')->group(function () {
     Route::post('/search', [SearchNewsController::class, 'search']);
     Route::post('/search/{search}/click', [SearchNewsController::class, 'click']);
 });
+
+// Analytics batches from the browser tracker: their own, higher limit instead of
+// the shared api one (a page sends one every 10 seconds while it is open).
+Route::post('/t', [TrackController::class, 'store'])
+    ->withoutMiddleware(ThrottleRequests::class.':api')
+    ->middleware('throttle:tracking');

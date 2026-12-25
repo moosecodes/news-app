@@ -6,9 +6,13 @@ import { createPinia } from 'pinia'
 import { createInertiaApp } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy/dist/vue.m';
+import { startTracking } from './tracking/tracker';
 
 const appName = window.document.getElementsByTagName('title')[0]?.innerText || 'Laravel';
 const pinia = createPinia()
+
+// Before the app starts, so it sees Inertia's first navigate event.
+startTracking();
 
 createInertiaApp({
   title: (title) => `${title} - ${appName}`,

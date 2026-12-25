@@ -14,6 +14,9 @@ name: news-app
 x-app: &app
     image: ${NEWS_REGISTRY:-ghcr.io/moosecodes}/news-app:${NEWS_RELEASE:?set NEWS_RELEASE to the release tag}
     env_file: .env
+    environment:
+        # Shown on the admin System page.
+        NEWS_RELEASE: ${NEWS_RELEASE}
     volumes:
         # Logs, file cache and compiled views, shared by the web app and the scheduler.
         - storage:/app/storage
