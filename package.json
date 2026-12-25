@@ -26,9 +26,7 @@
     },
     "dependencies": {
         "@tailwindcss/line-clamp": "^0.4.2",
-        "laravel-echo": "^1.15.0",
         "localforage": "^1.10.0",
-        "pinia": "^2.0.32",
-        "pusher-js": "^8.0.1"
+        "pinia": "^2.0.32"
     }
 }
